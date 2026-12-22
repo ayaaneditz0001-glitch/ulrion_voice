@@ -78,6 +78,10 @@ export default function App() {
   const [history, setHistory] = useState([]);
   const [libraryFilter, setLibraryFilter] = useState('All');
   const [installPrompt, setInstallPrompt] = useState(null);
+  const [packProgress, setPackProgress] = useState(null); // null | { done, total }
+  const [packReady, setPackReady] = useState(
+    () => localStorage.getItem('ulrion_54_pack_ready') === '1'
+  );
 
   useEffect(() => {
     const onBeforeInstall = (e) => {
@@ -93,6 +97,48 @@ export default function App() {
     await installPrompt.prompt();
     await installPrompt.userChoice;
     setInstallPrompt(null);
+  };
+
+  const handleDownloadAllVoices = async () => {
+    if (packProgress) return;
+    setPackProgress({ done: 0, total: VOICES.length });
+
+    try {
+      if (navigator.storage?.persist) {
+        await navigator.storage.persist().catch(() => {});
+      }
+
+      const cache = await caches.open('kokoro-voices');
+      let done = 0;
+      const batchSize = 6;
+
+      for (let i = 0; i < VOICES.length; i += batchSize) {
+        const batch = VOICES.slice(i, i + batchSize);
+        await Promise.all(
+          batch.map(async (v) => {
+            const url = `https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/${v.id}.bin`;
+            const existing = await cache.match(url);
+            if (!existing) {
+              const res = await fetch(url);
+              if (res.ok) {
+                await cache.put(url, res);
+              }
+            }
+            done += 1;
+            setPackProgress({ done, total: VOICES.length });
+          })
+        );
+      }
+
+      // Also ensure model + eSpeak NG are warmed
+      workerRef.current?.postMessage({ type: 'init', payload: { dtype: 'q4' } });
+      localStorage.setItem('ulrion_54_pack_ready', '1');
+      setPackReady(true);
+    } catch (err) {
+      setError(err?.message || 'Failed to cache voice pack');
+    } finally {
+      setPackProgress(null);
+    }
   };
 
   const selectedVoice = useMemo(
@@ -888,6 +934,30 @@ export default function App() {
                       placeholder="Custom server URL (default: same origin)"
                       className="w-full px-3 py-1.5 rounded-lg bio-well text-[11px] font-mono text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-[#00E5FF]/50"
                     />
+                  )}
+
+                  {engineMode === 'browser' && (
+                    <button
+                      onClick={handleDownloadAllVoices}
+                      disabled={Boolean(packProgress)}
+                      className={`w-full py-2 px-3 rounded-xl text-[11px] font-mono border transition cursor-pointer flex items-center justify-between ${
+                        packReady
+                          ? 'bg-[#D9FF00]/10 border-[#D9FF00]/40 text-[#D9FF00]'
+                          : 'bio-control text-zinc-200'
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <Download className="w-3.5 h-3.5" />
+                        {packProgress
+                          ? `Caching Voices ${packProgress.done}/${packProgress.total}...`
+                          : packReady
+                          ? '54-Voice Offline Pack Ready'
+                          : 'Download All 54 Voices'}
+                      </span>
+                      <span className="text-[10px] opacity-80">
+                        {packReady ? 'CACHED' : '~27 MB'}
+                      </span>
+                    </button>
                   )}
                 </div>
               </article>
