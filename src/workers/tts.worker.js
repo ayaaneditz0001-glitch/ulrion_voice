@@ -4,6 +4,7 @@ import eSpeakNGModule from '@echogarden/espeak-ng-emscripten';
 const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 
 let ttsInstance = null;
+let loadPromise = null;
 let espeakModule = null;
 let espeakWorker = null;
 let currentBackend = null;
@@ -99,82 +100,67 @@ function concatFloat32(chunks, pauseSamples = 3200) {
   return out;
 }
 
-async function loadModel({ dtype = 'q8', device = 'auto' } = {}) {
+async function loadModel({ dtype = 'q8', device = 'wasm' } = {}) {
   if (ttsInstance) return ttsInstance;
+  if (loadPromise) return loadPromise;
 
-  let chosenDevice = device;
-  if (chosenDevice === 'auto') {
-    chosenDevice = typeof navigator !== 'undefined' && 'gpu' in navigator ? 'webgpu' : 'wasm';
-  }
-
-  // q8 (model_quantized.onnx) is ~92MB — 3.3x smaller than q4 (~305MB) and fp32 (~326MB)
+  // q8 (model_quantized.onnx, ~92MB) runs reliably and fast on SIMD WASM
   const chosenDtype = dtype || 'q8';
+  const chosenDevice = chosenDtype === 'q8' ? 'wasm' : (device || 'wasm');
 
-  self.postMessage({
-    type: 'status',
-    status: 'loading_model',
-    message: `Loading Bio-Core (${chosenDevice.toUpperCase()} · ${chosenDtype})...`,
-    device: chosenDevice,
-    dtype: chosenDtype,
-  });
-
-  const fileProgress = new Map();
-  const progress_callback = (info) => {
-    if (info.status === 'progress' && info.file) {
-      fileProgress.set(info.file, { loaded: info.loaded || 0, total: info.total || 0 });
-      let loaded = 0;
-      let total = 0;
-      for (const v of fileProgress.values()) {
-        loaded += v.loaded;
-        total += v.total;
-      }
-      const pct = total > 0 ? Math.min(99, Math.round((loaded / total) * 100)) : 0;
-      self.postMessage({
-        type: 'model_progress',
-        progress: pct,
-        file: info.file,
-        loaded,
-        total,
-      });
-    }
-  };
-
-  try {
-    ttsInstance = await KokoroTTS.from_pretrained(MODEL_ID, {
-      dtype: chosenDtype,
+  loadPromise = (async () => {
+    self.postMessage({
+      type: 'status',
+      status: 'loading_model',
+      message: `Loading Bio-Core (${chosenDevice.toUpperCase()} · ${chosenDtype})...`,
       device: chosenDevice,
-      progress_callback,
+      dtype: chosenDtype,
     });
-    currentBackend = { device: chosenDevice, dtype: chosenDtype };
-  } catch (err) {
-    if (chosenDevice === 'webgpu') {
-      self.postMessage({
-        type: 'status',
-        status: 'loading_model',
-        message: 'Switching to WASM (q8)...',
-        device: 'wasm',
-        dtype: 'q8',
-      });
+
+    const fileProgress = new Map();
+    const progress_callback = (info) => {
+      if (info.status === 'progress' && info.file) {
+        fileProgress.set(info.file, { loaded: info.loaded || 0, total: info.total || 0 });
+        let loaded = 0;
+        let total = 0;
+        for (const v of fileProgress.values()) {
+          loaded += v.loaded;
+          total += v.total;
+        }
+        const pct = total > 0 ? Math.min(99, Math.round((loaded / total) * 100)) : 0;
+        self.postMessage({
+          type: 'model_progress',
+          progress: pct,
+          file: info.file,
+          loaded,
+          total,
+        });
+      }
+    };
+
+    try {
       ttsInstance = await KokoroTTS.from_pretrained(MODEL_ID, {
-        dtype: 'q8',
-        device: 'wasm',
+        dtype: chosenDtype,
+        device: chosenDevice,
         progress_callback,
       });
-      currentBackend = { device: 'wasm', dtype: 'q8' };
-    } else {
+      currentBackend = { device: chosenDevice, dtype: chosenDtype };
+      await ensureEspeak();
+
+      self.postMessage({
+        type: 'model_ready',
+        device: currentBackend.device,
+        dtype: currentBackend.dtype,
+      });
+
+      return ttsInstance;
+    } catch (err) {
+      loadPromise = null;
       throw err;
     }
-  }
+  })();
 
-  await ensureEspeak();
-
-  self.postMessage({
-    type: 'model_ready',
-    device: currentBackend.device,
-    dtype: currentBackend.dtype,
-  });
-
-  return ttsInstance;
+  return loadPromise;
 }
 
 self.onmessage = async (event) => {

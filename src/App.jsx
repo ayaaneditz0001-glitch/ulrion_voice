@@ -230,6 +230,7 @@ export default function App() {
       } else if (msg.type === 'model_progress') {
         setModelState('loading');
         setModelProgress(msg.progress);
+        setModelMessage(`Loading Bio-Core... ${msg.progress}%`);
       } else if (msg.type === 'model_ready') {
         setModelState('ready');
         setModelProgress(100);
