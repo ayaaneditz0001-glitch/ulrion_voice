@@ -1,0 +1,33 @@
+{
+  "name": "kokoro-tts-studio",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "server": "node server/index.js",
+    "start": "node server/index.js",
+    "postinstall": "node -e \"const fs=require('fs'),p=require('path');fs.mkdirSync('public/espeak',{recursive:true});fs.copyFileSync(p.join('node_modules/@echogarden/espeak-ng-emscripten','espeak-ng.data'),'public/espeak/espeak-ng.data')\"",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@echogarden/espeak-ng-emscripten": "^0.3.5",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "kokoro-js": "^1.2.1",
+    "lucide-react": "^1.95.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.98.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.5"
+  }
+}
