@@ -1,0 +1,16 @@
+{
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "ULRION VOICE",
+        "supportEmail": "king46100@gmail.com",
+        "authorizedRedirectUris": [
+          "https://ulrion-voice.firebaseapp.com/__/auth/handler",
+          "https://ayaaneditz0001-glitch.github.io",
+          "http://localhost:5173",
+          "http://localhost:3001"
+        ]
+      }
+    }
+  }
+}

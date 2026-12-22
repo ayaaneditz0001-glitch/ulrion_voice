@@ -23,7 +23,8 @@ import { DEFAULT_FX, isFxActive, renderMasteredWavBlob } from './utils/audioFx';
 import { encodeWav, extractPeaksFromWavBuffer, formatTime } from './utils/wav';
 import WaveformPlayer from './components/WaveformPlayer';
 import VoicePickerModal from './components/VoicePickerModal';
-import AuthModal from './components/AuthModal';
+import AuthGate from './components/AuthGate';
+import { auth, onAuthStateChanged, signOut } from './firebase';
 
 const NAV_TABS = [
   { id: 'studio', label: 'Studio', icon: AudioLines },
@@ -38,10 +39,9 @@ export default function App() {
   const [speed, setSpeed] = useState(1.0);
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
 
-  // Google Sign-In & Session Auth
+  // Firebase Google Sign-In state (required first)
   const [user, setUser] = useState(null);
-  const [serverClientId, setServerClientId] = useState(null);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authChecking, setAuthChecking] = useState(true);
 
   // Resonance / Studio Effects
   const [fx, setFx] = useState(DEFAULT_FX);
@@ -90,40 +90,26 @@ export default function App() {
     return Math.max(0, Math.round((words / 2.4) / (speed || 1)));
   }, [text, speed]);
 
-  // Fetch Auth Config & Session
+  // Listen to Firebase Auth state
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const [cfgRes, meRes] = await Promise.all([
-          fetch(`${apiBase}/api/auth/config`, { credentials: 'include' }),
-          fetch(`${apiBase}/api/auth/me`, { credentials: 'include' }),
-        ]);
-        if (cancelled) return;
-        if (cfgRes.ok) {
-          const cfg = await cfgRes.json();
-          setServerClientId(cfg.googleClientId || null);
-        }
-        if (meRes.ok) {
-          const me = await meRes.json();
-          setUser(me.user || null);
-        }
-      } catch {
-        // ignore if offline
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [apiBase]);
+    const unsub = onAuthStateChanged(auth, (firebaseUser) => {
+      setUser(
+        firebaseUser
+          ? {
+              uid: firebaseUser.uid,
+              name: firebaseUser.displayName || firebaseUser.email || 'User',
+              email: firebaseUser.email || '',
+              picture: firebaseUser.photoURL || '',
+            }
+          : null
+      );
+      setAuthChecking(false);
+    });
+    return () => unsub();
+  }, []);
 
   const handleLogout = async () => {
-    try {
-      await fetch(`${apiBase}/api/auth/logout`, { method: 'POST', credentials: 'include' });
-    } catch {
-      // ignore
-    }
-    setUser(null);
+    await signOut(auth);
   };
 
   // Poll server health
@@ -162,13 +148,16 @@ export default function App() {
     };
   }, [engineMode, apiBase]);
 
-  // Initialize Web Worker (only when in browser mode)
+  // Initialize Web Worker & pre-warm in background once authenticated
   useEffect(() => {
-    if (engineMode !== 'browser') return;
+    if (!user || engineMode !== 'browser') return;
     const worker = new Worker(new URL('./workers/tts.worker.js', import.meta.url), {
       type: 'module',
     });
     workerRef.current = worker;
+
+    // Pre-warm q8 model immediately so Generate Speech is fast
+    worker.postMessage({ type: 'init', payload: { dtype: 'q8' } });
 
     worker.onmessage = (event) => {
       const msg = event.data;
@@ -198,7 +187,7 @@ export default function App() {
       worker.terminate();
       workerRef.current = null;
     };
-  }, [engineMode]);
+  }, [user, engineMode]);
 
   const pendingMetaRef = useRef(null);
 
@@ -406,6 +395,18 @@ export default function App() {
 
   const activeStatus = engineMode === 'server' ? serverState : modelState;
 
+  if (authChecking) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-7 h-7 animate-spin text-[#00E5FF]" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <AuthGate />;
+  }
+
   return (
     <div className="min-h-screen flex flex-col relative overflow-x-hidden">
       {/* Xenosphere Neural Constellation */}
@@ -500,40 +501,25 @@ export default function App() {
               </span>
             </div>
 
-            {user ? (
-              <div className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bio-control">
-                {user.picture ? (
-                  <img src={user.picture} alt={user.name} className="w-6 h-6 rounded-full object-cover" />
-                ) : (
-                  <span className="w-6 h-6 rounded-full bg-[#D9FF00] text-[#030508] font-bold text-[11px] flex items-center justify-center">
-                    {(user.name || 'U').slice(0, 2).toUpperCase()}
-                  </span>
-                )}
-                <span className="hidden sm:inline text-xs font-medium text-white max-w-[110px] truncate">
-                  {user.name}
+            <div className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bio-control">
+              {user.picture ? (
+                <img src={user.picture} alt={user.name} className="w-6 h-6 rounded-full object-cover" />
+              ) : (
+                <span className="w-6 h-6 rounded-full bg-[#D9FF00] text-[#030508] font-bold text-[11px] flex items-center justify-center">
+                  {(user.name || 'U').slice(0, 2).toUpperCase()}
                 </span>
-                <button
-                  onClick={handleLogout}
-                  className="text-[#00E5FF] hover:text-white transition cursor-pointer"
-                  title="Sign out"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ) : (
+              )}
+              <span className="hidden sm:inline text-xs font-medium text-white max-w-[110px] truncate">
+                {user.name}
+              </span>
               <button
-                onClick={() => setIsAuthModalOpen(true)}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bio-control text-xs font-semibold text-white cursor-pointer"
+                onClick={handleLogout}
+                className="text-[#00E5FF] hover:text-white transition cursor-pointer"
+                title="Sign out"
               >
-                <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
-                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
-                  <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
-                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
-                </svg>
-                <span>Sign In</span>
+                <LogOut className="w-3.5 h-3.5" />
               </button>
-            )}
+            </div>
           </div>
         </header>
       </div>
@@ -1012,14 +998,6 @@ export default function App() {
         voices={VOICES}
         selectedVoiceId={selectedVoiceId}
         onSelect={setSelectedVoiceId}
-      />
-
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-        apiBase={apiBase}
-        serverClientId={serverClientId}
-        onAuthenticated={setUser}
       />
     </div>
   );

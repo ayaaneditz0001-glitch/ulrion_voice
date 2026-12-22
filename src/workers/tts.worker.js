@@ -11,11 +11,13 @@ let currentBackend = null;
 async function ensureEspeak() {
   if (espeakWorker) return espeakWorker;
   if (ttsInstance) {
-    self.postMessage({ type: 'status', status: 'loading_espeak', message: 'Initializing eSpeak NG (Hindi & Multilingual G2P)...' });
+    self.postMessage({ type: 'status', status: 'loading_espeak', message: 'Initializing eSpeak NG...' });
   }
   espeakModule = await eSpeakNGModule({
     locateFile: (file) =>
-      import.meta.env.DEV ? `/espeak/${file}` : new URL(`../espeak/${file}`, import.meta.url).href,
+      import.meta.env.DEV
+        ? `/espeak/${file}`
+        : `https://cdn.jsdelivr.net/npm/@echogarden/espeak-ng-emscripten@0.3.5/${file}`,
   });
   espeakWorker = new espeakModule.eSpeakNGWorker();
   return espeakWorker;
@@ -63,7 +65,6 @@ async function phonemizeWithEspeak(text, lang = 'hi') {
         // ignore cleanup errors
       }
     }
-    // Strip eSpeak-NG underscore phoneme separators and collapse newlines
     const cleaned = ipa.replace(/_/g, '').replace(/\s+/g, ' ').trim();
     if (cleaned) {
       ipaParts.push(cleaned);
@@ -82,7 +83,7 @@ function splitSentences(text) {
   return raw.length > 0 ? raw : [text.trim()];
 }
 
-function concatFloat32(chunks, pauseSamples = 3600) {
+function concatFloat32(chunks, pauseSamples = 3200) {
   if (chunks.length === 0) return new Float32Array(0);
   if (chunks.length === 1) return chunks[0];
   const totalLen = chunks.reduce((acc, c) => acc + c.length, 0) + pauseSamples * (chunks.length - 1);
@@ -106,8 +107,8 @@ async function loadModel({ dtype = 'q8', device = 'auto' } = {}) {
     chosenDevice = typeof navigator !== 'undefined' && 'gpu' in navigator ? 'webgpu' : 'wasm';
   }
 
-  // WebGPU works best with fp32; WASM works best with q8
-  const chosenDtype = chosenDevice === 'webgpu' && dtype === 'q8' ? 'fp32' : dtype;
+  // Use compact quantized weights (q8 ~92MB) for fast download & quick generation
+  const chosenDtype = dtype || 'q8';
 
   self.postMessage({
     type: 'status',
@@ -150,7 +151,7 @@ async function loadModel({ dtype = 'q8', device = 'auto' } = {}) {
       self.postMessage({
         type: 'status',
         status: 'loading_model',
-        message: 'WebGPU unavailable, falling back to WASM (q8)...',
+        message: 'Switching to WASM (q8)...',
         device: 'wasm',
         dtype: 'q8',
       });
@@ -165,7 +166,6 @@ async function loadModel({ dtype = 'q8', device = 'auto' } = {}) {
     }
   }
 
-  // Pre-warm eSpeak NG in background
   await ensureEspeak();
 
   self.postMessage({
