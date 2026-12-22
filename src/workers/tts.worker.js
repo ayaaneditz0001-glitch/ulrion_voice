@@ -99,7 +99,7 @@ function concatFloat32(chunks, pauseSamples = 3200) {
   return out;
 }
 
-async function loadModel({ dtype = 'q8', device = 'auto' } = {}) {
+async function loadModel({ dtype = 'q4', device = 'auto' } = {}) {
   if (ttsInstance) return ttsInstance;
 
   let chosenDevice = device;
@@ -107,8 +107,8 @@ async function loadModel({ dtype = 'q8', device = 'auto' } = {}) {
     chosenDevice = typeof navigator !== 'undefined' && 'gpu' in navigator ? 'webgpu' : 'wasm';
   }
 
-  // Use compact quantized weights (q8 ~92MB) for fast download & quick generation
-  const chosenDtype = dtype || 'q8';
+  // Use ultra-compact quantized weights (q4) for fastest download & generation
+  const chosenDtype = dtype || 'q4';
 
   self.postMessage({
     type: 'status',
@@ -225,7 +225,23 @@ self.onmessage = async (event) => {
         }
 
         if (rawAudio && rawAudio.audio) {
-          audioChunks.push(new Float32Array(rawAudio.audio));
+          const chunk = new Float32Array(rawAudio.audio);
+          audioChunks.push(chunk);
+
+          // Stream first chunk immediately so playback starts without waiting for all sentences
+          if (i === 0 && sentences.length > 1) {
+            const firstCopy = new Float32Array(chunk);
+            self.postMessage(
+              {
+                type: 'generate_chunk',
+                id,
+                audio: firstCopy,
+                sampleRate: 24000,
+                phonemes: phonemeChunks.join(' '),
+              },
+              [firstCopy.buffer]
+            );
+          }
         }
       }
 

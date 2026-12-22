@@ -156,8 +156,8 @@ export default function App() {
     });
     workerRef.current = worker;
 
-    // Pre-warm q8 model immediately so Generate Speech is fast
-    worker.postMessage({ type: 'init', payload: { dtype: 'q8' } });
+    // Pre-warm q4 model immediately so Generate Speech is fast
+    worker.postMessage({ type: 'init', payload: { dtype: 'q4' } });
 
     worker.onmessage = (event) => {
       const msg = event.data;
@@ -198,6 +198,32 @@ export default function App() {
 
     const handler = async (event) => {
       const msg = event.data;
+      if (msg.type === 'generate_chunk') {
+        const meta = pendingMetaRef.current || {};
+        const samples = msg.audio;
+        const rawWavBlob = encodeWav(samples, msg.sampleRate || 24000);
+        const rawBuffer = await rawWavBlob.arrayBuffer();
+        const masteredBlob = await renderMasteredWavBlob(rawBuffer, meta.fx || fx);
+        const masteredBuffer = await masteredBlob.arrayBuffer();
+        const url = URL.createObjectURL(masteredBlob);
+        const duration = samples.length / (msg.sampleRate || 24000);
+        const peaks = extractPeaksFromWavBuffer(masteredBuffer, 48);
+
+        setCurrentTrack({
+          id: `${msg.id}-preview`,
+          url,
+          duration,
+          byteSize: masteredBuffer.byteLength,
+          peaks,
+          text: meta.text || '',
+          voice: meta.voice || selectedVoice,
+          speed: meta.speed || speed,
+          fxLabel: `${meta.fxLabel || 'Natural'} · Streaming`,
+          phonemes: msg.phonemes || '',
+          createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        });
+        return;
+      }
       if (msg.type === 'generate_done') {
         const meta = pendingMetaRef.current || {};
         const samples = msg.audio;
