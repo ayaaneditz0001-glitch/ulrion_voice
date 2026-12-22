@@ -1,11 +1,15 @@
-const CACHE_NAME = 'ulrion-voice-v1';
+const CACHE_NAME = 'ulrion-voice-v2';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== 'kokoro-voices' && k !== 'transformers-cache').map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', (event) => {
@@ -14,17 +18,13 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Cache-first for heavy model weights, voices, WASM, and eSpeak data
-  const isModelOrData =
-    url.hostname.includes('huggingface.co') ||
-    url.hostname.includes('hf.co') ||
+  // Cache-first for eSpeak NG data & WASM (Transformers.js / kokoro-js already handle HF model/voice caching)
+  const isStaticData =
     url.hostname.includes('cdn.jsdelivr.net') ||
     url.pathname.endsWith('.wasm') ||
-    url.pathname.endsWith('.data') ||
-    url.pathname.endsWith('.onnx') ||
-    url.pathname.endsWith('.bin');
+    url.pathname.endsWith('.data');
 
-  if (isModelOrData) {
+  if (isStaticData) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(request);

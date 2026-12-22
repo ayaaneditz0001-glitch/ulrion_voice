@@ -131,7 +131,7 @@ export default function App() {
       }
 
       // Also ensure model + eSpeak NG are warmed
-      workerRef.current?.postMessage({ type: 'init', payload: { dtype: 'q4' } });
+      workerRef.current?.postMessage({ type: 'init', payload: { dtype: 'q8' } });
       localStorage.setItem('ulrion_54_pack_ready', '1');
       setPackReady(true);
     } catch (err) {
@@ -219,8 +219,8 @@ export default function App() {
     });
     workerRef.current = worker;
 
-    // Pre-warm q4 model immediately so Generate Speech is fast
-    worker.postMessage({ type: 'init', payload: { dtype: 'q4' } });
+    // Pre-warm smallest q8 model (~92MB) immediately so Generate Speech is fast
+    worker.postMessage({ type: 'init', payload: { dtype: 'q8' } });
 
     worker.onmessage = (event) => {
       const msg = event.data;

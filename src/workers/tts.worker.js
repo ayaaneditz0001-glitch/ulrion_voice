@@ -99,7 +99,7 @@ function concatFloat32(chunks, pauseSamples = 3200) {
   return out;
 }
 
-async function loadModel({ dtype = 'q4', device = 'auto' } = {}) {
+async function loadModel({ dtype = 'q8', device = 'auto' } = {}) {
   if (ttsInstance) return ttsInstance;
 
   let chosenDevice = device;
@@ -107,8 +107,8 @@ async function loadModel({ dtype = 'q4', device = 'auto' } = {}) {
     chosenDevice = typeof navigator !== 'undefined' && 'gpu' in navigator ? 'webgpu' : 'wasm';
   }
 
-  // Use ultra-compact quantized weights (q4) for fastest download & generation
-  const chosenDtype = dtype || 'q4';
+  // q8 (model_quantized.onnx) is ~92MB — 3.3x smaller than q4 (~305MB) and fp32 (~326MB)
+  const chosenDtype = dtype || 'q8';
 
   self.postMessage({
     type: 'status',
