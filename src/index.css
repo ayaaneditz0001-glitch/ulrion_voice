@@ -1,15 +1,40 @@
 @import "tailwindcss";
 
-@layer base {
-  :root {
-    color-scheme: dark;
-  }
+:root {
+  color-scheme: dark;
+  --bg-page: #050507;
+  --bg-card: #0A0B10;
+  --bg-surface: #0E1017;
+  --bg-surface-hover: #141722;
+  --border-subtle: #1E2233;
+  --border-hover: #334155;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --bar-idle: #1E2233;
+}
 
+html.light {
+  color-scheme: light;
+  --bg-page: #FFFFFF;
+  --bg-card: #FAFAFA;
+  --bg-surface: #F4F4F5;
+  --bg-surface-hover: #E4E4E7;
+  --border-subtle: #E4E4E7;
+  --border-hover: #CBD5E1;
+  --text-primary: #09090B;
+  --text-secondary: #52525B;
+  --text-muted: #71717A;
+  --bar-idle: #E4E4E7;
+}
+
+@layer base {
   body {
     font-family: 'Instrument Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
-    background-color: #050507;
-    color: #F8FAFC;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
     margin: 0;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   h1, h2, h3, .font-display {
@@ -21,26 +46,51 @@
   }
 }
 
+.studio-page {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+}
+
 .studio-card {
-  background-color: #0A0B10;
-  border: 1px solid #1E2233;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
 }
 
 .studio-surface {
-  background-color: #0E1017;
-  border: 1px solid #1E2233;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.studio-surface-hover:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+.studio-border {
+  border-color: var(--border-subtle);
+}
+
+.studio-text-primary {
+  color: var(--text-primary);
+}
+
+.studio-text-secondary {
+  color: var(--text-secondary);
+}
+
+.studio-text-muted {
+  color: var(--text-muted);
 }
 
 .btn-electric {
   background-color: #2563EB;
   color: #FFFFFF;
-  box-shadow: 0 0 24px -4px rgba(37, 99, 235, 0.55);
+  box-shadow: 0 0 24px -4px rgba(37, 99, 235, 0.5);
   transition: all 150ms ease-out;
 }
 
 .btn-electric:hover:not(:disabled) {
   background-color: #1D4ED8;
-  box-shadow: 0 0 30px -2px rgba(59, 130, 246, 0.7);
+  box-shadow: 0 0 30px -2px rgba(59, 130, 246, 0.65);
 }
 
 @keyframes fadeSlideUp {
@@ -77,10 +127,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1E2233;
+  background: var(--border-subtle);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: var(--border-hover);
 }

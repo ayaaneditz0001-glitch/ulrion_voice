@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Moon, Sun } from 'lucide-react';
 import { auth, googleProvider, signInWithPopup } from '../firebase';
 
-export default function AuthGate() {
+export default function AuthGate({ theme, onToggleTheme }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -29,7 +29,7 @@ export default function AuthGate() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#050507] text-[#F8FAFC] relative overflow-hidden">
+    <div className="min-h-screen flex flex-col justify-between studio-page relative overflow-hidden">
       {/* Subtle top ambient blue glow */}
       <div
         className="pointer-events-none fixed inset-x-0 -top-40 h-96 bg-[radial-gradient(ellipse_55%_60%_at_50%_0%,rgba(37,99,235,0.16),transparent_75%)]"
@@ -39,7 +39,7 @@ export default function AuthGate() {
       {/* Top Bar */}
       <header className="relative z-10 max-w-6xl w-full mx-auto px-6 py-5 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#0E1017] border border-[#1E2233] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg studio-surface flex items-center justify-center">
             <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
               <rect x="2" y="8" width="2.2" height="4" rx="1" fill="#3B82F6" />
               <rect x="6.5" y="4" width="2.2" height="12" rx="1" fill="#8B5CF6" />
@@ -47,24 +47,35 @@ export default function AuthGate() {
               <rect x="15.5" y="6" width="2.2" height="8" rx="1" fill="#8B5CF6" />
             </svg>
           </div>
-          <span className="font-display font-bold text-sm tracking-wide text-white">
+          <span className="font-display font-bold text-sm tracking-wide studio-text-primary">
             ULRION VOICE
           </span>
         </div>
 
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0E1017] border border-[#1E2233] text-[11px] font-mono text-[#94A3B8]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
-          <span>54 Voices · Free</span>
+        <div className="flex items-center gap-2.5">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full studio-surface text-[11px] font-mono studio-text-secondary">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
+            <span>54 Voices · Free</span>
+          </div>
+          {onToggleTheme && (
+            <button
+              onClick={onToggleTheme}
+              className="w-8 h-8 rounded-full studio-surface studio-surface-hover flex items-center justify-center studio-text-secondary hover:studio-text-primary transition cursor-pointer"
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+          )}
         </div>
       </header>
 
       {/* Center Auth Card */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-8 animate-enter">
         <div className="text-center mb-6">
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight studio-text-primary">
             Sign in to studio
           </h1>
-          <p className="text-sm text-[#94A3B8] mt-1.5">
+          <p className="text-sm studio-text-secondary mt-1.5">
             Text-to-speech across 54 natural voices.
           </p>
         </div>

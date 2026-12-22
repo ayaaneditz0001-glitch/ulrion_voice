@@ -106,15 +106,15 @@ export default function WaveformPlayer({ track, selectedVoice, isGenerating }) {
                 : 'bg-[#3B82F6]'
             }`}
           />
-          <span className="text-xs font-semibold text-white">
+          <span className="text-xs font-semibold studio-text-primary">
             {isGenerating ? 'Generating' : isPlaying ? 'Playing' : 'Ready'} · {displayVoice?.name}
           </span>
-          <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-[#0E1017] border border-[#1E2233] font-mono text-[10px] text-[#94A3B8]">
+          <span className="hidden sm:inline-block px-2 py-0.5 rounded-md studio-surface font-mono text-[10px] studio-text-secondary">
             24kHz · PCM
           </span>
         </div>
 
-        <span className="font-mono text-xs text-[#94A3B8] tabular-nums">
+        <span className="font-mono text-xs studio-text-secondary tabular-nums">
           {formatTime(currentTime)} / {formatTime(duration)}
         </span>
       </div>
@@ -139,7 +139,7 @@ export default function WaveformPlayer({ track, selectedVoice, isGenerating }) {
                   ? isPurple
                     ? 'bg-[#8B5CF6]'
                     : 'bg-[#3B82F6]'
-                  : 'bg-[#1E2233] group-hover:bg-[#2A3045]'
+                  : 'bg-[var(--bar-idle)] opacity-80 group-hover:opacity-100'
               }`}
               style={{
                 height: `${Math.max(18, Math.round(peak * 100))}%`,
@@ -176,7 +176,7 @@ export default function WaveformPlayer({ track, selectedVoice, isGenerating }) {
             </button>
           )}
 
-          <span className="text-xs text-[#94A3B8] truncate">
+          <span className="text-xs studio-text-secondary truncate">
             {track
               ? `${track.fxLabel || 'Natural'} · ${track.speed}x`
               : 'Click play to audition live waveform'}
@@ -188,7 +188,7 @@ export default function WaveformPlayer({ track, selectedVoice, isGenerating }) {
             <a
               href={track.url}
               download={`ulrion-voice-${track.voice?.id || 'speech'}-${Date.now()}.wav`}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0E1017] hover:bg-[#141722] border border-[#1E2233] text-xs font-medium text-white transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg studio-surface studio-surface-hover text-xs font-medium studio-text-primary transition"
             >
               <Download className="w-3.5 h-3.5 text-[#3B82F6]" />
               <span>WAV</span>
@@ -196,7 +196,7 @@ export default function WaveformPlayer({ track, selectedVoice, isGenerating }) {
           ) : (
             <button
               disabled
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0E1017] border border-[#1E2233] text-xs font-medium text-[#64748B] opacity-50 cursor-not-allowed"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg studio-surface text-xs font-medium studio-text-muted opacity-50 cursor-not-allowed"
             >
               <Download className="w-3.5 h-3.5" />
               <span>WAV</span>

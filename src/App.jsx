@@ -7,11 +7,13 @@ import {
   Languages,
   Loader2,
   LogOut,
+  Moon,
   Play,
   Search,
   Server,
   SlidersHorizontal,
   Sparkles,
+  Sun,
   Trash2,
   Wand2,
 } from 'lucide-react';
@@ -25,6 +27,21 @@ import { auth, onAuthStateChanged, signOut } from './firebase';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('studio');
+  const [theme, setTheme] = useState(() => localStorage.getItem('ulrion_theme') || 'dark');
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'light') {
+      root.classList.add('light');
+      root.classList.remove('dark');
+    } else {
+      root.classList.add('dark');
+      root.classList.remove('light');
+    }
+    localStorage.setItem('ulrion_theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
   const [selectedVoiceId, setSelectedVoiceId] = useState('hf_alpha');
   const [text, setText] = useState(SAMPLE_PROMPTS[0].text);
   const [speed, setSpeed] = useState(1.0);
@@ -478,14 +495,14 @@ export default function App() {
 
   if (authChecking) {
     return (
-      <div className="min-h-screen bg-[#050507] flex items-center justify-center">
+      <div className="min-h-screen studio-page flex items-center justify-center">
         <Loader2 className="w-7 h-7 animate-spin text-[#2563EB]" />
       </div>
     );
   }
 
   if (!user) {
-    return <AuthGate />;
+    return <AuthGate theme={theme} onToggleTheme={toggleTheme} />;
   }
 
   const activeStatus = engineMode === 'server' ? serverState : modelState;
@@ -497,13 +514,13 @@ export default function App() {
     .toUpperCase();
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#050507] text-[#F8FAFC]">
+    <div className="min-h-screen flex flex-col studio-page">
       {/* Top Navigation Bar */}
-      <header className="border-b border-[#1E2233] bg-[#050507]/90 backdrop-blur-md sticky top-0 z-30">
+      <header className="border-b studio-border studio-page/90 backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           {/* Brand */}
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#0E1017] border border-[#1E2233] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg studio-surface flex items-center justify-center shrink-0">
               <svg width="15" height="15" viewBox="0 0 20 20" fill="none">
                 <rect x="2" y="8" width="2.2" height="4" rx="1" fill="#3B82F6" />
                 <rect x="6.5" y="4" width="2.2" height="12" rx="1" fill="#8B5CF6" />
@@ -511,7 +528,7 @@ export default function App() {
                 <rect x="15.5" y="6" width="2.2" height="8" rx="1" fill="#8B5CF6" />
               </svg>
             </div>
-            <span className="font-display font-bold text-sm tracking-wide text-white">
+            <span className="font-display font-bold text-sm tracking-wide studio-text-primary">
               ULRION VOICE
             </span>
           </div>
@@ -523,7 +540,7 @@ export default function App() {
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
                 activeTab === 'studio'
                   ? 'btn-electric'
-                  : 'text-[#94A3B8] hover:text-white'
+                  : 'studio-text-secondary hover:opacity-80'
               }`}
             >
               Studio
@@ -533,7 +550,7 @@ export default function App() {
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
                 activeTab === 'voices'
                   ? 'btn-electric'
-                  : 'text-[#94A3B8] hover:text-white'
+                  : 'studio-text-secondary hover:opacity-80'
               }`}
             >
               54 Voices
@@ -543,7 +560,7 @@ export default function App() {
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'history'
                   ? 'btn-electric'
-                  : 'text-[#94A3B8] hover:text-white'
+                  : 'studio-text-secondary hover:opacity-80'
               }`}
             >
               <span>History</span>
@@ -555,12 +572,21 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Right: Install + User */}
-          <div className="flex items-center gap-2.5">
+          {/* Right: Theme Toggle + Install + User */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={toggleTheme}
+              className="w-8 h-8 rounded-full studio-surface studio-surface-hover flex items-center justify-center studio-text-secondary hover:studio-text-primary transition cursor-pointer"
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label="Toggle Light/Dark Mode"
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
             {installPrompt && (
               <button
                 onClick={handleInstallApp}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0E1017] hover:bg-[#141722] border border-[#1E2233] text-xs font-medium text-[#3B82F6] cursor-pointer transition"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full studio-surface studio-surface-hover text-xs font-medium text-[#3B82F6] cursor-pointer transition"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Install</span>
@@ -572,12 +598,12 @@ export default function App() {
                 <img
                   src={user.picture}
                   alt={user.name}
-                  className="w-8 h-8 rounded-full border border-[#1E2233] object-cover"
+                  className="w-8 h-8 rounded-full border studio-border object-cover"
                   title={user.name}
                 />
               ) : (
                 <div
-                  className="w-8 h-8 rounded-full bg-[#141722] border border-[#1E2233] flex items-center justify-center font-mono text-xs font-bold text-white"
+                  className="w-8 h-8 rounded-full studio-surface flex items-center justify-center font-mono text-xs font-bold studio-text-primary"
                   title={user.name}
                 >
                   {initials}
@@ -585,7 +611,7 @@ export default function App() {
               )}
               <button
                 onClick={handleLogout}
-                className="w-8 h-8 rounded-lg bg-[#0E1017] hover:bg-[#141722] border border-[#1E2233] flex items-center justify-center text-[#94A3B8] hover:text-white transition cursor-pointer"
+                className="w-8 h-8 rounded-lg studio-surface studio-surface-hover flex items-center justify-center studio-text-secondary hover:studio-text-primary transition cursor-pointer"
                 title="Sign out"
               >
                 <LogOut className="w-3.5 h-3.5" />
