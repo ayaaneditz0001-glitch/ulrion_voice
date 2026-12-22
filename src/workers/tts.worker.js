@@ -14,11 +14,18 @@ async function ensureEspeak() {
   if (ttsInstance) {
     self.postMessage({ type: 'status', status: 'loading_espeak', message: 'Initializing eSpeak NG...' });
   }
+  const dataUrl = import.meta.env.DEV
+    ? '/espeak/espeak-ng.data'
+    : new URL('../espeak/espeak-ng.data', self.location.href).href;
+
+  const dataRes = await fetch(dataUrl);
+  if (!dataRes.ok) {
+    throw new Error(`Failed to load eSpeak NG data (${dataRes.status})`);
+  }
+  const dataBuf = await dataRes.arrayBuffer();
+
   espeakModule = await eSpeakNGModule({
-    locateFile: (file) =>
-      import.meta.env.DEV
-        ? `/espeak/${file}`
-        : `https://cdn.jsdelivr.net/npm/@echogarden/espeak-ng-emscripten@0.3.5/${file}`,
+    getPreloadedPackage: (name) => (name.endsWith('espeak-ng.data') ? dataBuf : null),
   });
   espeakWorker = new espeakModule.eSpeakNGWorker();
   return espeakWorker;
