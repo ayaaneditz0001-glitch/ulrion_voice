@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Loader2, Moon, Sun } from 'lucide-react';
 import { auth, googleProvider, signInWithPopup } from '../firebase';
+import StitchBackground from './StitchBackground';
 
 export default function AuthGate({ theme, onToggleTheme }) {
   const [busy, setBusy] = useState(false);
@@ -30,11 +31,7 @@ export default function AuthGate({ theme, onToggleTheme }) {
 
   return (
     <div className="min-h-screen flex flex-col justify-between studio-page relative overflow-hidden">
-      {/* Subtle top ambient blue glow */}
-      <div
-        className="pointer-events-none fixed inset-x-0 -top-40 h-96 bg-[radial-gradient(ellipse_55%_60%_at_50%_0%,rgba(37,99,235,0.16),transparent_75%)]"
-        aria-hidden="true"
-      />
+      <StitchBackground />
 
       {/* Top Bar */}
       <header className="relative z-10 max-w-6xl w-full mx-auto px-6 py-5 flex items-center justify-between">

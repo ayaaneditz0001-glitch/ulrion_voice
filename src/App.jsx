@@ -23,6 +23,7 @@ import { encodeWav, extractPeaksFromWavBuffer, formatTime } from './utils/wav';
 import WaveformPlayer from './components/WaveformPlayer';
 import VoicePickerModal from './components/VoicePickerModal';
 import AuthGate from './components/AuthGate';
+import StitchBackground from './components/StitchBackground';
 import { auth, onAuthStateChanged, signOut } from './firebase';
 
 export default function App() {
@@ -515,10 +516,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col studio-page overflow-x-hidden">
-      {/* Subtle Ambient Studio Spotlight */}
-      <div className="pointer-events-none fixed inset-0 studio-ambient" aria-hidden="true" />
+      <StitchBackground />
       {/* Top Navigation Bar */}
-      <header className="border-b studio-border studio-page/90 backdrop-blur-md sticky top-0 z-30">
+      <header className="border-b studio-border studio-page/80 backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           {/* Brand */}
           <div className="flex items-center gap-2.5">
@@ -624,7 +624,7 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-7 space-y-5">
+      <main className="relative z-10 flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-7 space-y-5">
         {/* STUDIO TAB */}
         {activeTab === 'studio' && (
           <div className="space-y-5 animate-enter">

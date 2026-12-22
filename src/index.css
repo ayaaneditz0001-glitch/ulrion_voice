@@ -147,8 +147,56 @@ html.light .studio-ambient {
   animation: wavePulse 0.75s ease-in-out infinite alternate;
 }
 
+/* Google Stitch-style dot grid, aurora drift & twinkling sparkles */
+.stitch-dot-grid {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(ellipse 80% 75% at 50% 45%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 75% at 50% 45%, #000 35%, transparent 100%);
+}
+
+html.light .stitch-dot-grid {
+  background-image: radial-gradient(rgba(37, 99, 235, 0.16) 1px, transparent 1px);
+}
+
+@keyframes auroraDriftA {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(36px, 24px, 0) scale(1.08); }
+}
+
+@keyframes auroraDriftB {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-32px, -28px, 0) scale(1.06); }
+}
+
+@keyframes sparkleTwinkle {
+  0%, 100% { opacity: 0.12; transform: scale(0.65) rotate(0deg); }
+  50% { opacity: 0.9; transform: scale(1.15) rotate(18deg); filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.7)); }
+}
+
+@keyframes dotTwinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.8); }
+  50% { opacity: 0.85; transform: scale(1.4); box-shadow: 0 0 8px rgba(96, 165, 250, 0.8); }
+}
+
+.aurora-blob-a {
+  animation: auroraDriftA 16s ease-in-out infinite;
+}
+
+.aurora-blob-b {
+  animation: auroraDriftB 20s ease-in-out infinite;
+}
+
+.stitch-sparkle {
+  animation: sparkleTwinkle 4s ease-in-out infinite;
+}
+
+.stitch-dot-twinkle {
+  animation: dotTwinkle 3.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-enter, .wave-bar-playing, .studio-ambient {
+  .animate-enter, .wave-bar-playing, .studio-ambient, .aurora-blob-a, .aurora-blob-b, .stitch-sparkle, .stitch-dot-twinkle {
     animation: none !important;
   }
 }
