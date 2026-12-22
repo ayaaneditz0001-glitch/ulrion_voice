@@ -77,6 +77,23 @@ export default function App() {
   const [currentTrack, setCurrentTrack] = useState(null);
   const [history, setHistory] = useState([]);
   const [libraryFilter, setLibraryFilter] = useState('All');
+  const [installPrompt, setInstallPrompt] = useState(null);
+
+  useEffect(() => {
+    const onBeforeInstall = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  };
 
   const selectedVoice = useMemo(
     () => VOICES.find((v) => v.id === selectedVoiceId) || VOICES[0],
@@ -512,6 +529,16 @@ export default function App() {
 
           {/* Telemetry & Google Account */}
           <div className="flex items-center gap-2.5">
+            {installPrompt && (
+              <button
+                onClick={handleInstallApp}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#D9FF00] text-[#030508] bio-glow-lime text-xs font-bold cursor-pointer"
+                title="Install ULRION VOICE on your phone or desktop"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Install App</span>
+              </button>
+            )}
             <div className="hidden lg:flex items-center gap-2 px-3 py-1 bio-well rounded-full">
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${

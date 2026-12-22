@@ -1,0 +1,18 @@
+{
+  "name": "ULRION VOICE — Spatial AI Voice Studio",
+  "short_name": "ULRION VOICE",
+  "description": "Free AI Voice Studio with 54 neural voices and Hindi eSpeak NG pronunciation.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#030508",
+  "theme_color": "#030508",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
