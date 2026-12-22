@@ -629,10 +629,10 @@ export default function App() {
             {/* Title & Quick Sample Pills */}
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight studio-text-primary">
                   Text to Speech
                 </h1>
-                <p className="text-xs sm:text-sm text-[#94A3B8] mt-1">
+                <p className="text-xs sm:text-sm studio-text-secondary mt-1">
                   Free voice studio across 54 natural voices · Hindi eSpeak NG
                 </p>
               </div>
@@ -642,14 +642,14 @@ export default function App() {
                   <button
                     key={sample.label}
                     onClick={() => applySample(sample)}
-                    className="px-3 py-1.5 rounded-full bg-[#0E1017] hover:bg-[#141722] border border-[#1E2233] text-xs font-medium text-[#CBD5E1] hover:text-white transition cursor-pointer"
+                    className="px-3 py-1.5 rounded-full studio-surface studio-surface-hover text-xs font-medium studio-text-primary hover:studio-text-primary transition cursor-pointer"
                   >
                     {sample.label}
                   </button>
                 ))}
                 <button
                   onClick={() => setText('')}
-                  className="px-3 py-1.5 rounded-full bg-[#0E1017] hover:bg-[#141722] border border-[#1E2233] text-xs font-medium text-[#94A3B8] hover:text-white transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-full studio-surface studio-surface-hover text-xs font-medium studio-text-secondary hover:studio-text-primary transition cursor-pointer"
                 >
                   Clear
                 </button>
@@ -666,22 +666,22 @@ export default function App() {
             {/* Controls & Script Card */}
             <section className="studio-card rounded-2xl p-4 sm:p-5 space-y-4">
               {/* Control Strip */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#1E2233]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b studio-border">
                 {/* Voice Selector Pill */}
                 <button
                   onClick={() => setIsVoiceModalOpen(true)}
-                  className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-[#0E1017] hover:bg-[#141722] border border-[#1E2233] text-xs font-medium text-white transition cursor-pointer"
+                  className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full studio-surface studio-surface-hover text-xs font-medium studio-text-primary transition cursor-pointer"
                 >
                   <span className="w-2 h-2 rounded-full bg-[#3B82F6]" />
                   <span>{selectedVoice.name}</span>
-                  <span className="text-[#94A3B8]">· {selectedVoice.language}</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-[#64748B]" />
+                  <span className="studio-text-secondary">· {selectedVoice.language}</span>
+                  <ChevronRight className="w-3.5 h-3.5 studio-text-muted" />
                 </button>
 
                 {/* Speed & Effects */}
                 <div className="flex flex-wrap items-center gap-4">
                   <label className="flex items-center gap-2.5 text-xs">
-                    <span className="text-[#94A3B8]">Speed</span>
+                    <span className="studio-text-secondary">Speed</span>
                     <input
                       type="range"
                       min="0.5"
@@ -691,7 +691,7 @@ export default function App() {
                       onChange={(e) => setSpeed(parseFloat(e.target.value))}
                       className="w-24 accent-[#3B82F6] cursor-pointer"
                     />
-                    <span className="font-mono text-white w-9 text-right">{speed.toFixed(1)}x</span>
+                    <span className="font-mono studio-text-primary w-9 text-right">{speed.toFixed(1)}x</span>
                   </label>
 
                   <button
@@ -699,7 +699,7 @@ export default function App() {
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition cursor-pointer ${
                       showEffects || isFxActive(fx)
                         ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/60 text-[#C4B5FD]'
-                        : 'bg-[#0E1017] border-[#1E2233] text-[#94A3B8] hover:text-white'
+                        : 'bg-[#0E1017] studio-border studio-text-secondary hover:text-white'
                     }`}
                   >
                     <Wand2 className="w-3.5 h-3.5" />
@@ -711,7 +711,7 @@ export default function App() {
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition cursor-pointer ${
                       showPhonemes
                         ? 'bg-[#2563EB]/15 border-[#2563EB]/60 text-[#93C5FD]'
-                        : 'bg-[#0E1017] border-[#1E2233] text-[#94A3B8] hover:text-white'
+                        : 'bg-[#0E1017] studio-border studio-text-secondary hover:text-white'
                     }`}
                   >
                     <Languages className="w-3.5 h-3.5" />
@@ -724,7 +724,7 @@ export default function App() {
               {showEffects && (
                 <div className="studio-surface rounded-xl p-4 space-y-3 animate-enter">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-white flex items-center gap-1.5">
+                    <span className="text-xs font-semibold studio-text-primary flex items-center gap-1.5">
                       <SlidersHorizontal className="w-3.5 h-3.5 text-[#8B5CF6]" />
                       Studio Mastering
                     </span>
@@ -736,7 +736,7 @@ export default function App() {
                           className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition cursor-pointer ${
                             activePreset === preset.id
                               ? 'bg-[#8B5CF6] text-white'
-                              : 'bg-[#0A0B10] border border-[#1E2233] text-[#94A3B8] hover:text-white'
+                              : 'studio-card studio-text-secondary hover:text-white'
                           }`}
                         >
                           {preset.label}
@@ -747,9 +747,9 @@ export default function App() {
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <label className="space-y-1">
-                      <div className="flex justify-between text-[11px] text-[#94A3B8]">
+                      <div className="flex justify-between text-[11px] studio-text-secondary">
                         <span>Warmth</span>
-                        <span className="font-mono text-white">
+                        <span className="font-mono studio-text-primary">
                           {fx.warmth > 0 ? `+${fx.warmth}` : fx.warmth} dB
                         </span>
                       </div>
@@ -764,9 +764,9 @@ export default function App() {
                       />
                     </label>
                     <label className="space-y-1">
-                      <div className="flex justify-between text-[11px] text-[#94A3B8]">
+                      <div className="flex justify-between text-[11px] studio-text-secondary">
                         <span>Clarity</span>
-                        <span className="font-mono text-white">
+                        <span className="font-mono studio-text-primary">
                           {fx.clarity > 0 ? `+${fx.clarity}` : fx.clarity} dB
                         </span>
                       </div>
@@ -781,9 +781,9 @@ export default function App() {
                       />
                     </label>
                     <label className="space-y-1">
-                      <div className="flex justify-between text-[11px] text-[#94A3B8]">
+                      <div className="flex justify-between text-[11px] studio-text-secondary">
                         <span>Reverb</span>
-                        <span className="font-mono text-white">{Math.round(fx.reverb * 100)}%</span>
+                        <span className="font-mono studio-text-primary">{Math.round(fx.reverb * 100)}%</span>
                       </div>
                       <input
                         type="range"
@@ -801,7 +801,7 @@ export default function App() {
                         className={`w-full py-1.5 px-3 rounded-lg text-[11px] font-mono border transition cursor-pointer ${
                           fx.compressor
                             ? 'bg-[#8B5CF6]/20 border-[#8B5CF6] text-white'
-                            : 'bg-[#0A0B10] border-[#1E2233] text-[#94A3B8]'
+                            : 'bg-[#0A0B10] studio-border studio-text-secondary'
                         }`}
                       >
                         Compressor: {fx.compressor ? 'ON' : 'OFF'}
@@ -826,7 +826,7 @@ export default function App() {
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Type or paste Hindi (देवनागरी), English, or multilingual text..."
-                className="w-full studio-surface rounded-xl p-4 sm:p-5 text-sm sm:text-base leading-relaxed text-[#F8FAFC] placeholder:text-[#475569] resize-y focus:outline-none focus:border-[#2563EB]"
+                className="w-full studio-surface rounded-xl p-4 sm:p-5 text-sm sm:text-base leading-relaxed studio-text-primary placeholder:text-[#475569] resize-y focus:outline-none focus:border-[#2563EB]"
               />
 
               {showPhonemes && (
@@ -834,7 +834,7 @@ export default function App() {
                   <div className="text-[10px] font-mono uppercase tracking-wider text-[#3B82F6] mb-1">
                     eSpeak NG IPA ({selectedVoice.espeakVoice})
                   </div>
-                  <p className="text-xs font-mono text-[#CBD5E1] break-words leading-relaxed">
+                  <p className="text-xs font-mono studio-text-primary break-words leading-relaxed">
                     {ipaPreview || 'Generating IPA phonemes...'}
                   </p>
                 </div>
@@ -842,14 +842,14 @@ export default function App() {
 
               {/* Bottom Meta + Runtime + Generate CTA */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-[#64748B]">
+                <div className="flex flex-wrap items-center gap-3 text-xs font-mono studio-text-muted">
                   <span>{text.length.toLocaleString()} chars</span>
                   <span>·</span>
                   <span>{wordCount} words</span>
                   <span>·</span>
                   <span className="text-[#3B82F6]">~00:{estSeconds.toString().padStart(2, '0')}</span>
                   <span>·</span>
-                  <span className="inline-flex items-center gap-1.5 text-[#94A3B8]">
+                  <span className="inline-flex items-center gap-1.5 studio-text-secondary">
                     <span
                       className={`w-1.5 h-1.5 rounded-full ${
                         activeStatus === 'ready'
@@ -871,7 +871,7 @@ export default function App() {
                       className={`px-3 py-2 rounded-xl text-[11px] font-mono border transition cursor-pointer inline-flex items-center gap-1.5 ${
                         packReady
                           ? 'bg-[#22C55E]/10 border-[#22C55E]/40 text-[#4ADE80]'
-                          : 'bg-[#0E1017] border-[#1E2233] text-[#94A3B8] hover:text-white'
+                          : 'bg-[#0E1017] studio-border studio-text-secondary hover:text-white'
                       }`}
                       title="Download all 54 voices for offline use"
                     >
@@ -888,7 +888,7 @@ export default function App() {
 
                   <button
                     onClick={() => setEngineMode((m) => (m === 'browser' ? 'server' : 'browser'))}
-                    className="px-3 py-2 rounded-xl bg-[#0E1017] border border-[#1E2233] text-[11px] font-mono text-[#94A3B8] hover:text-white transition cursor-pointer inline-flex items-center gap-1.5"
+                    className="px-3 py-2 rounded-xl studio-surface text-[11px] font-mono studio-text-secondary hover:studio-text-primary transition cursor-pointer inline-flex items-center gap-1.5"
                     title="Switch between In-Browser and Server API"
                   >
                     {engineMode === 'server' ? (
@@ -926,13 +926,13 @@ export default function App() {
               </div>
 
               {engineMode === 'server' && (
-                <div className="pt-2 border-t border-[#1E2233]">
+                <div className="pt-2 border-t studio-border">
                   <input
                     type="text"
                     value={serverUrl}
                     onChange={(e) => setServerUrl(e.target.value)}
                     placeholder="Custom Server API URL (optional, e.g. https://your-server.com)"
-                    className="w-full px-3.5 py-2 rounded-xl studio-surface text-xs font-mono text-white placeholder:text-[#475569] focus:outline-none focus:border-[#2563EB]"
+                    className="w-full px-3.5 py-2 rounded-xl studio-surface text-xs font-mono studio-text-primary placeholder:text-[#475569] focus:outline-none focus:border-[#2563EB]"
                   />
                 </div>
               )}
@@ -945,34 +945,34 @@ export default function App() {
           <div className="space-y-5 animate-enter">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight studio-text-primary">
                   54-Voice Library
                 </h1>
-                <p className="text-xs sm:text-sm text-[#94A3B8] mt-1">
+                <p className="text-xs sm:text-sm studio-text-secondary mt-1">
                   Select any voice and send it straight to your studio.
                 </p>
               </div>
 
               <div className="relative w-full sm:w-72">
-                <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 studio-text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={libraryQuery}
                   onChange={(e) => setLibraryQuery(e.target.value)}
                   placeholder="Search voice, language, or style..."
-                  className="w-full studio-surface rounded-full pl-9 pr-4 py-2 text-xs text-white placeholder:text-[#64748B] focus:outline-none focus:border-[#2563EB]"
+                  className="w-full studio-surface rounded-full pl-9 pr-4 py-2 text-xs studio-text-primary placeholder:studio-text-muted focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
             </div>
 
             {/* Telemetry Bar */}
-            <div className="studio-card rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-4 text-[11px] font-mono text-[#94A3B8]">
-              <span className="inline-flex items-center gap-2 text-white">
+            <div className="studio-card rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-4 text-[11px] font-mono studio-text-secondary">
+              <span className="inline-flex items-center gap-2 studio-text-primary">
                 <span className="w-2 h-2 rounded-full bg-[#3B82F6]" />
                 {VOICES.length} VOICES ONLINE
               </span>
-              <span>SAMPLE RATE: <strong className="text-white">24kHz</strong></span>
-              <span>HINDI: <strong className="text-white">eSpeak NG</strong></span>
+              <span>SAMPLE RATE: <strong className="studio-text-primary">24kHz</strong></span>
+              <span>HINDI: <strong className="studio-text-primary">eSpeak NG</strong></span>
               <span>ACCESS: <strong className="text-[#3B82F6]">FREE</strong></span>
             </div>
 
@@ -985,7 +985,7 @@ export default function App() {
                   className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
                     libraryFilter === f
                       ? 'btn-electric'
-                      : 'bg-[#0E1017] border border-[#1E2233] text-[#94A3B8] hover:text-white'
+                      : 'studio-surface studio-text-secondary hover:text-white'
                   }`}
                 >
                   {f === 'All' ? `All ${VOICES.length} Voices` : f === 'Hindi' ? '🇮🇳 Hindi (4)' : f}
@@ -1010,7 +1010,7 @@ export default function App() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2">
                           {active && <span className="w-2 h-2 rounded-full bg-[#3B82F6]" />}
-                          <h3 className="font-display text-sm font-bold text-white">
+                          <h3 className="font-display text-sm font-bold studio-text-primary">
                             {voice.flag} {voice.name}
                           </h3>
                         </div>
@@ -1019,13 +1019,13 @@ export default function App() {
                             ACTIVE · 24kHz
                           </span>
                         ) : (
-                          <span className="font-mono text-[10px] text-[#64748B]">24kHz</span>
+                          <span className="font-mono text-[10px] studio-text-muted">24kHz</span>
                         )}
                       </div>
-                      <p className="text-[11px] text-[#94A3B8]">
+                      <p className="text-[11px] studio-text-secondary">
                         {voice.language} · {voice.gender}
                       </p>
-                      <p className="text-xs text-[#CBD5E1] leading-relaxed">{voice.traits}</p>
+                      <p className="text-xs studio-text-primary leading-relaxed">{voice.traits}</p>
                     </div>
 
                     <button
@@ -1049,15 +1049,15 @@ export default function App() {
           <div className="space-y-4 animate-enter">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="font-display text-2xl font-bold text-white">Voice History</h1>
-                <p className="text-xs text-[#94A3B8] mt-0.5">
+                <h1 className="font-display text-2xl font-bold studio-text-primary">Voice History</h1>
+                <p className="text-xs studio-text-secondary mt-0.5">
                   Session audio clips ready for playback or WAV export
                 </p>
               </div>
               {history.length > 0 && (
                 <button
                   onClick={() => setHistory([])}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0E1017] border border-[#1E2233] text-xs text-[#94A3B8] hover:text-rose-300 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg studio-surface text-xs studio-text-secondary hover:text-rose-300 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Clear
@@ -1066,7 +1066,7 @@ export default function App() {
             </div>
 
             {history.length === 0 ? (
-              <div className="studio-card rounded-2xl p-12 text-center text-xs text-[#64748B]">
+              <div className="studio-card rounded-2xl p-12 text-center text-xs studio-text-muted">
                 No audio generated yet.
               </div>
             ) : (
@@ -1087,8 +1087,8 @@ export default function App() {
                       <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
                     </button>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 text-[11px] font-mono text-[#94A3B8]">
-                        <span className="font-semibold text-white">
+                      <div className="flex items-center gap-2 text-[11px] font-mono studio-text-secondary">
+                        <span className="font-semibold studio-text-primary">
                           {item.voice?.flag} {item.voice?.name}
                         </span>
                         <span>·</span>
@@ -1098,12 +1098,12 @@ export default function App() {
                         <span>·</span>
                         <span>{item.createdAt}</span>
                       </div>
-                      <p className="text-xs text-[#CBD5E1] truncate mt-1">{item.text}</p>
+                      <p className="text-xs studio-text-primary truncate mt-1">{item.text}</p>
                     </div>
                     <a
                       href={item.url}
                       download={`ulrion-voice-${item.voice?.id}-${item.id}.wav`}
-                      className="p-2 rounded-lg bg-[#0E1017] border border-[#1E2233] text-[#3B82F6] hover:text-white shrink-0"
+                      className="p-2 rounded-lg studio-surface text-[#3B82F6] hover:text-white shrink-0"
                       title="Download WAV"
                     >
                       <Download className="w-4 h-4" />
