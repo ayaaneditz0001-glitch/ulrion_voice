@@ -514,7 +514,9 @@ export default function App() {
     .toUpperCase();
 
   return (
-    <div className="min-h-screen flex flex-col studio-page">
+    <div className="min-h-screen flex flex-col studio-page overflow-x-hidden">
+      {/* Subtle Ambient Studio Spotlight */}
+      <div className="pointer-events-none fixed inset-0 studio-ambient" aria-hidden="true" />
       {/* Top Navigation Bar */}
       <header className="border-b studio-border studio-page/90 backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
@@ -678,9 +680,9 @@ export default function App() {
                   <ChevronRight className="w-3.5 h-3.5 studio-text-muted" />
                 </button>
 
-                {/* Speed & Effects */}
+                {/* Speed, Pitch & Effects */}
                 <div className="flex flex-wrap items-center gap-4">
-                  <label className="flex items-center gap-2.5 text-xs">
+                  <label className="flex items-center gap-2 text-xs">
                     <span className="studio-text-secondary">Speed</span>
                     <input
                       type="range"
@@ -689,9 +691,25 @@ export default function App() {
                       step="0.05"
                       value={speed}
                       onChange={(e) => setSpeed(parseFloat(e.target.value))}
-                      className="w-24 accent-[#3B82F6] cursor-pointer"
+                      className="w-20 accent-[#3B82F6] cursor-pointer"
                     />
-                    <span className="font-mono studio-text-primary w-9 text-right">{speed.toFixed(1)}x</span>
+                    <span className="font-mono studio-text-primary w-8 text-right">{speed.toFixed(1)}x</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 text-xs">
+                    <span className="studio-text-secondary">Pitch</span>
+                    <input
+                      type="range"
+                      min="-6"
+                      max="6"
+                      step="0.5"
+                      value={fx.pitch || 0}
+                      onChange={(e) => updateFx('pitch', parseFloat(e.target.value))}
+                      className="w-20 accent-[#8B5CF6] cursor-pointer"
+                    />
+                    <span className="font-mono studio-text-primary w-7 text-right">
+                      {(fx.pitch || 0) > 0 ? `+${fx.pitch}` : fx.pitch || 0}
+                    </span>
                   </label>
 
                   <button

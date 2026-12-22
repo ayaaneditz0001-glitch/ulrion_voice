@@ -1,6 +1,7 @@
 import { encodeWav } from './wav';
 
 export const DEFAULT_FX = {
+  pitch: 0,      // -6 to +6 semitones
   warmth: 0,     // -6 to +12 dB (160 Hz lowshelf)
   clarity: 0,    // -6 to +12 dB (3800 Hz highshelf)
   reverb: 0,     // 0 to 0.7 wet mix
@@ -21,7 +22,7 @@ function createImpulseResponse(ctx, duration = 1.6, decay = 2.6) {
 
 export function isFxActive(fx) {
   if (!fx) return false;
-  return fx.warmth !== 0 || fx.clarity !== 0 || fx.reverb > 0 || fx.compressor;
+  return (fx.pitch || 0) !== 0 || fx.warmth !== 0 || fx.clarity !== 0 || fx.reverb > 0 || fx.compressor;
 }
 
 export async function renderMasteredWavBlob(rawWavBuffer, fx) {
@@ -40,6 +41,9 @@ export async function renderMasteredWavBlob(rawWavBuffer, fx) {
 
   const source = offline.createBufferSource();
   source.buffer = decoded;
+  if (fx.pitch) {
+    source.detune.value = fx.pitch * 100;
+  }
 
   const lowShelf = offline.createBiquadFilter();
   lowShelf.type = 'lowshelf';

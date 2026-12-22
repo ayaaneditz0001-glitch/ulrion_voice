@@ -76,27 +76,42 @@ export const EFFECT_PRESETS = [
   {
     id: 'natural',
     label: 'Natural',
-    fx: { warmth: 0, clarity: 0, reverb: 0, compressor: false },
+    fx: { pitch: 0, warmth: 0, clarity: 0, reverb: 0, compressor: false },
   },
   {
     id: 'podcast',
     label: 'Podcast Pro',
-    fx: { warmth: 4, clarity: 5, reverb: 0.06, compressor: true },
+    fx: { pitch: 0, warmth: 4, clarity: 5, reverb: 0.06, compressor: true },
   },
   {
     id: 'cinematic',
     label: 'Cinematic',
-    fx: { warmth: 7, clarity: 3, reverb: 0.28, compressor: true },
+    fx: { pitch: -1.5, warmth: 7, clarity: 3, reverb: 0.28, compressor: true },
   },
   {
     id: 'radio',
     label: 'Radio Broadcast',
-    fx: { warmth: 2, clarity: 8, reverb: 0.04, compressor: true },
+    fx: { pitch: 0, warmth: 2, clarity: 8, reverb: 0.04, compressor: true },
   },
   {
     id: 'hall',
     label: 'Dreamy Hall',
-    fx: { warmth: 3, clarity: 2, reverb: 0.52, compressor: false },
+    fx: { pitch: 0, warmth: 3, clarity: 2, reverb: 0.52, compressor: false },
+  },
+  {
+    id: 'deep',
+    label: 'Deep Bass',
+    fx: { pitch: -3, warmth: 10, clarity: 2, reverb: 0.08, compressor: true },
+  },
+  {
+    id: 'crystal',
+    label: 'Crystal Clear',
+    fx: { pitch: 1, warmth: -1, clarity: 9, reverb: 0.02, compressor: true },
+  },
+  {
+    id: 'lofi',
+    label: 'Lo-Fi Warmth',
+    fx: { pitch: -0.5, warmth: 6, clarity: -4, reverb: 0.18, compressor: true },
   },
 ];
 

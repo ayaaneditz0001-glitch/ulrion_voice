@@ -34,7 +34,7 @@ html.light {
     background-color: var(--bg-page);
     color: var(--text-primary);
     margin: 0;
-    transition: background-color 180ms ease, color 180ms ease;
+    transition: background-color 200ms ease, color 200ms ease;
   }
 
   h1, h2, h3, .font-display {
@@ -49,20 +49,46 @@ html.light {
 .studio-page {
   background-color: var(--bg-page);
   color: var(--text-primary);
+  position: relative;
+}
+
+.studio-ambient {
+  background:
+    radial-gradient(ellipse 65% 45% at 20% 0%, rgba(37, 99, 235, 0.14), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 85% 12%, rgba(139, 92, 246, 0.13), transparent 70%);
+  animation: ambientShift 12s ease-in-out infinite alternate;
+}
+
+html.light .studio-ambient {
+  background:
+    radial-gradient(ellipse 65% 45% at 20% 0%, rgba(37, 99, 235, 0.08), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 85% 12%, rgba(139, 92, 246, 0.07), transparent 70%);
 }
 
 .studio-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);
+  box-shadow: 0 12px 32px -16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: border-color 180ms ease, box-shadow 220ms ease, transform 180ms ease;
+}
+
+.studio-card-active {
+  border-color: rgba(59, 130, 246, 0.55) !important;
+  box-shadow:
+    0 0 36px -10px rgba(37, 99, 235, 0.45),
+    0 0 24px -12px rgba(139, 92, 246, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .studio-surface {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .studio-surface-hover:hover {
   background-color: var(--bg-surface-hover);
+  border-color: var(--border-hover);
 }
 
 .studio-border {
@@ -82,15 +108,25 @@ html.light {
 }
 
 .btn-electric {
-  background-color: #2563EB;
+  background: linear-gradient(135deg, #2563EB 0%, #3B82F6 55%, #6366F1 100%);
   color: #FFFFFF;
-  box-shadow: 0 0 24px -4px rgba(37, 99, 235, 0.5);
-  transition: all 150ms ease-out;
+  box-shadow: 0 0 24px -4px rgba(37, 99, 235, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: all 160ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .btn-electric:hover:not(:disabled) {
-  background-color: #1D4ED8;
-  box-shadow: 0 0 30px -2px rgba(59, 130, 246, 0.65);
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 0 32px -2px rgba(59, 130, 246, 0.72), 0 0 18px -4px rgba(139, 92, 246, 0.45);
+}
+
+.btn-electric:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+@keyframes ambientShift {
+  0% { opacity: 0.75; transform: scale(1); }
+  100% { opacity: 1; transform: scale(1.04); }
 }
 
 @keyframes fadeSlideUp {
@@ -99,20 +135,20 @@ html.light {
 }
 
 @keyframes wavePulse {
-  0%, 100% { transform: scaleY(0.84); }
-  50% { transform: scaleY(1.06); }
+  0%, 100% { transform: scaleY(0.82); }
+  50% { transform: scaleY(1.08); }
 }
 
 .animate-enter {
-  animation: fadeSlideUp 220ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: fadeSlideUp 240ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 .wave-bar-playing {
-  animation: wavePulse 0.85s ease-in-out infinite alternate;
+  animation: wavePulse 0.75s ease-in-out infinite alternate;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-enter, .wave-bar-playing {
+  .animate-enter, .wave-bar-playing, .studio-ambient {
     animation: none !important;
   }
 }

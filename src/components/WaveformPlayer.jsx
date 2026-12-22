@@ -91,7 +91,11 @@ export default function WaveformPlayer({ track, selectedVoice, isGenerating }) {
   const displayVoice = track?.voice || selectedVoice;
 
   return (
-    <section className="studio-card rounded-2xl p-4 sm:p-5 space-y-4">
+    <section
+      className={`studio-card rounded-2xl p-4 sm:p-5 space-y-4 ${
+        isGenerating || isPlaying ? 'studio-card-active' : ''
+      }`}
+    >
       <audio ref={audioRef} preload="auto" />
 
       {/* Top Metadata Row */}
