@@ -211,9 +211,12 @@ export default function App() {
     };
   }, [engineMode, apiBase]);
 
+  const pendingMetaRef = useRef(null);
+  const userUid = user?.uid || null;
+
   // Initialize Web Worker & pre-warm in background once authenticated
   useEffect(() => {
-    if (!user || engineMode !== 'browser') return;
+    if (!userUid || engineMode !== 'browser') return;
     const worker = new Worker(new URL('./workers/tts.worker.js', import.meta.url), {
       type: 'module',
     });
@@ -222,7 +225,7 @@ export default function App() {
     // Pre-warm smallest q8 model (~92MB) immediately so Generate Speech is fast
     worker.postMessage({ type: 'init', payload: { dtype: 'q8' } });
 
-    worker.onmessage = (event) => {
+    worker.onmessage = async (event) => {
       const msg = event.data;
       if (msg.type === 'status') {
         setModelState('loading');
@@ -239,35 +242,12 @@ export default function App() {
         setIpaPreview(msg.ipa);
       } else if (msg.type === 'generate_progress') {
         setGenProgress({ current: msg.current, total: msg.total });
-      } else if (msg.type === 'error') {
-        setIsGenerating(false);
-        setGenProgress(null);
-        setError(msg.message || 'Generation failed');
-        if (modelState === 'loading') setModelState('error');
-      }
-    };
-
-    return () => {
-      worker.terminate();
-      workerRef.current = null;
-    };
-  }, [user, engineMode]);
-
-  const pendingMetaRef = useRef(null);
-
-  useEffect(() => {
-    if (engineMode !== 'browser') return;
-    const worker = workerRef.current;
-    if (!worker) return;
-
-    const handler = async (event) => {
-      const msg = event.data;
-      if (msg.type === 'generate_chunk') {
+      } else if (msg.type === 'generate_chunk') {
         const meta = pendingMetaRef.current || {};
         const samples = msg.audio;
         const rawWavBlob = encodeWav(samples, msg.sampleRate || 24000);
         const rawBuffer = await rawWavBlob.arrayBuffer();
-        const masteredBlob = await renderMasteredWavBlob(rawBuffer, meta.fx || fx);
+        const masteredBlob = await renderMasteredWavBlob(rawBuffer, meta.fx || DEFAULT_FX);
         const masteredBuffer = await masteredBlob.arrayBuffer();
         const url = URL.createObjectURL(masteredBlob);
         const duration = samples.length / (msg.sampleRate || 24000);
@@ -280,20 +260,18 @@ export default function App() {
           byteSize: masteredBuffer.byteLength,
           peaks,
           text: meta.text || '',
-          voice: meta.voice || selectedVoice,
-          speed: meta.speed || speed,
+          voice: meta.voice,
+          speed: meta.speed || 1.0,
           fxLabel: `${meta.fxLabel || 'Natural'} · Streaming`,
           phonemes: msg.phonemes || '',
           createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         });
-        return;
-      }
-      if (msg.type === 'generate_done') {
+      } else if (msg.type === 'generate_done') {
         const meta = pendingMetaRef.current || {};
         const samples = msg.audio;
         const rawWavBlob = encodeWav(samples, msg.sampleRate || 24000);
         const rawBuffer = await rawWavBlob.arrayBuffer();
-        const masteredBlob = await renderMasteredWavBlob(rawBuffer, meta.fx || fx);
+        const masteredBlob = await renderMasteredWavBlob(rawBuffer, meta.fx || DEFAULT_FX);
         const masteredBuffer = await masteredBlob.arrayBuffer();
 
         const url = URL.createObjectURL(masteredBlob);
@@ -307,8 +285,8 @@ export default function App() {
           byteSize: masteredBuffer.byteLength,
           peaks,
           text: meta.text || '',
-          voice: meta.voice || selectedVoice,
-          speed: meta.speed || speed,
+          voice: meta.voice,
+          speed: meta.speed || 1.0,
           fxLabel: meta.fxLabel || 'Natural',
           phonemes: msg.phonemes || '',
           createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -319,12 +297,19 @@ export default function App() {
         setIpaPreview(msg.phonemes || '');
         setIsGenerating(false);
         setGenProgress(null);
+      } else if (msg.type === 'error') {
+        setIsGenerating(false);
+        setGenProgress(null);
+        setError(msg.message || 'Generation failed');
+        setModelState((prev) => (prev === 'loading' ? 'error' : prev));
       }
     };
 
-    worker.addEventListener('message', handler);
-    return () => worker.removeEventListener('message', handler);
-  }, [engineMode, selectedVoice, speed, fx]);
+    return () => {
+      worker.terminate();
+      workerRef.current = null;
+    };
+  }, [userUid, engineMode]);
 
   const currentFxLabel = useMemo(() => {
     const preset = EFFECT_PRESETS.find((p) => p.id === activePreset);
