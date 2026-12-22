@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AudioLines,
   ChevronRight,
   Clock,
   Cpu,
@@ -8,14 +7,12 @@ import {
   Languages,
   Loader2,
   LogOut,
-  Mic2,
   Play,
-  RotateCcw,
+  Search,
   Server,
   SlidersHorizontal,
   Sparkles,
   Trash2,
-  UserCircle2,
   Wand2,
 } from 'lucide-react';
 import { EFFECT_PRESETS, SAMPLE_PROMPTS, VOICES } from './data/voices';
@@ -26,12 +23,6 @@ import VoicePickerModal from './components/VoicePickerModal';
 import AuthGate from './components/AuthGate';
 import { auth, onAuthStateChanged, signOut } from './firebase';
 
-const NAV_TABS = [
-  { id: 'studio', label: 'Studio', icon: AudioLines },
-  { id: 'voices', label: 'Voices', icon: Mic2 },
-  { id: 'history', label: 'History', icon: Clock },
-];
-
 export default function App() {
   const [activeTab, setActiveTab] = useState('studio');
   const [selectedVoiceId, setSelectedVoiceId] = useState('hf_alpha');
@@ -39,14 +30,14 @@ export default function App() {
   const [speed, setSpeed] = useState(1.0);
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
 
-  // Firebase Google Sign-In state (required first)
+  // Firebase Google Sign-In state
   const [user, setUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
 
-  // Resonance / Studio Effects
+  // Studio Effects
   const [fx, setFx] = useState(DEFAULT_FX);
   const [activePreset, setActivePreset] = useState('natural');
-  const [showCustomFx, setShowCustomFx] = useState(false);
+  const [showEffects, setShowEffects] = useState(false);
 
   // Engine mode: 'server' | 'browser' (auto-select 'browser' on static GitHub Pages)
   const [engineMode, setEngineMode] = useState(() =>
@@ -58,7 +49,7 @@ export default function App() {
   const [serverState, setServerState] = useState('checking');
   const [serverMessage, setServerMessage] = useState('Connecting...');
 
-  // Worker & Model state (In-Browser fallback)
+  // Worker & Model state (In-Browser)
   const workerRef = useRef(null);
   const [modelState, setModelState] = useState('idle');
   const [modelMessage, setModelMessage] = useState('Ready (~92MB cached)');
@@ -73,16 +64,34 @@ export default function App() {
   const [showPhonemes, setShowPhonemes] = useState(false);
   const [ipaPreview, setIpaPreview] = useState('');
 
-  // Audio player & history
+  // Audio player, history & library
   const [currentTrack, setCurrentTrack] = useState(null);
   const [history, setHistory] = useState([]);
   const [libraryFilter, setLibraryFilter] = useState('All');
+  const [libraryQuery, setLibraryQuery] = useState('');
   const [installPrompt, setInstallPrompt] = useState(null);
-  const [packProgress, setPackProgress] = useState(null); // null | { done, total }
+  const [packProgress, setPackProgress] = useState(null);
   const [packReady, setPackReady] = useState(
     () => localStorage.getItem('ulrion_54_pack_ready') === '1'
   );
 
+  const selectedVoice = useMemo(
+    () => VOICES.find((v) => v.id === selectedVoiceId) || VOICES[0],
+    [selectedVoiceId]
+  );
+
+  const apiBase = useMemo(() => serverUrl.trim().replace(/\/+$/, ''), [serverUrl]);
+
+  const wordCount = useMemo(() => {
+    const t = text.trim();
+    return t ? t.split(/\s+/).length : 0;
+  }, [text]);
+
+  const estSeconds = useMemo(() => {
+    return Math.max(0, Math.round(wordCount / 2.4 / (speed || 1)));
+  }, [wordCount, speed]);
+
+  // PWA Install listener
   useEffect(() => {
     const onBeforeInstall = (e) => {
       e.preventDefault();
@@ -98,60 +107,6 @@ export default function App() {
     await installPrompt.userChoice;
     setInstallPrompt(null);
   };
-
-  const handleDownloadAllVoices = async () => {
-    if (packProgress) return;
-    setPackProgress({ done: 0, total: VOICES.length });
-
-    try {
-      if (navigator.storage?.persist) {
-        await navigator.storage.persist().catch(() => {});
-      }
-
-      const cache = await caches.open('kokoro-voices');
-      let done = 0;
-      const batchSize = 6;
-
-      for (let i = 0; i < VOICES.length; i += batchSize) {
-        const batch = VOICES.slice(i, i + batchSize);
-        await Promise.all(
-          batch.map(async (v) => {
-            const url = `https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/${v.id}.bin`;
-            const existing = await cache.match(url);
-            if (!existing) {
-              const res = await fetch(url);
-              if (res.ok) {
-                await cache.put(url, res);
-              }
-            }
-            done += 1;
-            setPackProgress({ done, total: VOICES.length });
-          })
-        );
-      }
-
-      // Also ensure model + eSpeak NG are warmed
-      workerRef.current?.postMessage({ type: 'init', payload: { dtype: 'q8' } });
-      localStorage.setItem('ulrion_54_pack_ready', '1');
-      setPackReady(true);
-    } catch (err) {
-      setError(err?.message || 'Failed to cache voice pack');
-    } finally {
-      setPackProgress(null);
-    }
-  };
-
-  const selectedVoice = useMemo(
-    () => VOICES.find((v) => v.id === selectedVoiceId) || VOICES[0],
-    [selectedVoiceId]
-  );
-
-  const apiBase = useMemo(() => serverUrl.trim().replace(/\/+$/, ''), [serverUrl]);
-
-  const estSeconds = useMemo(() => {
-    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-    return Math.max(0, Math.round((words / 2.4) / (speed || 1)));
-  }, [text, speed]);
 
   // Listen to Firebase Auth state
   useEffect(() => {
@@ -175,7 +130,7 @@ export default function App() {
     await signOut(auth);
   };
 
-  // Poll server health
+  // Poll server health when in server mode
   useEffect(() => {
     if (engineMode !== 'server') return;
     let cancelled = false;
@@ -188,10 +143,10 @@ export default function App() {
         if (cancelled) return;
         if (data.status === 'ready') {
           setServerState('ready');
-          setServerMessage(`24 kHz Bio-Core · ${data.dtype || 'q8'}`);
+          setServerMessage(`24kHz · ${data.dtype || 'q8'}`);
         } else if (data.status === 'loading') {
           setServerState('loading');
-          setServerMessage('Loading Bio-Core...');
+          setServerMessage('Loading engine...');
         } else {
           setServerState('error');
           setServerMessage(data.error || 'Server error');
@@ -199,7 +154,7 @@ export default function App() {
       } catch {
         if (cancelled) return;
         setServerState('offline');
-        setServerMessage('Offline — run npm run server');
+        setServerMessage('Offline');
       }
     };
 
@@ -222,7 +177,7 @@ export default function App() {
     });
     workerRef.current = worker;
 
-    // Pre-warm smallest q8 model (~92MB) immediately so Generate Speech is fast
+    // Pre-warm smallest q8 model (~92MB) immediately
     worker.postMessage({ type: 'init', payload: { dtype: 'q8' } });
 
     worker.onmessage = async (event) => {
@@ -233,11 +188,11 @@ export default function App() {
       } else if (msg.type === 'model_progress') {
         setModelState('loading');
         setModelProgress(msg.progress);
-        setModelMessage(`Loading Bio-Core... ${msg.progress}%`);
+        setModelMessage(`Loading ${msg.progress}%`);
       } else if (msg.type === 'model_ready') {
         setModelState('ready');
         setModelProgress(100);
-        setModelMessage(`${msg.device.toUpperCase()} · ${msg.dtype}`);
+        setModelMessage(`Ready · ${msg.device.toUpperCase()}`);
       } else if (msg.type === 'phonemes') {
         setIpaPreview(msg.ipa);
       } else if (msg.type === 'generate_progress') {
@@ -251,7 +206,7 @@ export default function App() {
         const masteredBuffer = await masteredBlob.arrayBuffer();
         const url = URL.createObjectURL(masteredBlob);
         const duration = samples.length / (msg.sampleRate || 24000);
-        const peaks = extractPeaksFromWavBuffer(masteredBuffer, 48);
+        const peaks = extractPeaksFromWavBuffer(masteredBuffer, 44);
 
         setCurrentTrack({
           id: `${msg.id}-preview`,
@@ -276,7 +231,7 @@ export default function App() {
 
         const url = URL.createObjectURL(masteredBlob);
         const duration = samples.length / (msg.sampleRate || 24000);
-        const peaks = extractPeaksFromWavBuffer(masteredBuffer, 48);
+        const peaks = extractPeaksFromWavBuffer(masteredBuffer, 44);
 
         const newTrack = {
           id: msg.id,
@@ -317,6 +272,47 @@ export default function App() {
     return isFxActive(fx) ? 'Custom FX' : 'Natural';
   }, [activePreset, fx]);
 
+  const handleDownloadAllVoices = async () => {
+    if (packProgress) return;
+    setPackProgress({ done: 0, total: VOICES.length });
+
+    try {
+      if (navigator.storage?.persist) {
+        await navigator.storage.persist().catch(() => {});
+      }
+
+      const cache = await caches.open('kokoro-voices');
+      let done = 0;
+      const batchSize = 6;
+
+      for (let i = 0; i < VOICES.length; i += batchSize) {
+        const batch = VOICES.slice(i, i + batchSize);
+        await Promise.all(
+          batch.map(async (v) => {
+            const url = `https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/${v.id}.bin`;
+            const existing = await cache.match(url);
+            if (!existing) {
+              const res = await fetch(url);
+              if (res.ok) {
+                await cache.put(url, res);
+              }
+            }
+            done += 1;
+            setPackProgress({ done, total: VOICES.length });
+          })
+        );
+      }
+
+      workerRef.current?.postMessage({ type: 'init', payload: { dtype: 'q8' } });
+      localStorage.setItem('ulrion_54_pack_ready', '1');
+      setPackReady(true);
+    } catch (err) {
+      setError(err?.message || 'Failed to cache voice pack');
+    } finally {
+      setPackProgress(null);
+    }
+  };
+
   const handleGenerate = async () => {
     if (!text.trim() || isGenerating) return;
     setError(null);
@@ -348,7 +344,7 @@ export default function App() {
         const masteredBuffer = await masteredBlob.arrayBuffer();
 
         const url = URL.createObjectURL(masteredBlob);
-        const peaks = extractPeaksFromWavBuffer(masteredBuffer, 48);
+        const peaks = extractPeaksFromWavBuffer(masteredBuffer, 44);
         const headerDuration = parseFloat(res.headers.get('X-Duration') || '0');
         const duration =
           Number.isFinite(headerDuration) && headerDuration > 0
@@ -375,7 +371,7 @@ export default function App() {
         setHistory((prev) => [newTrack, ...prev]);
         setIpaPreview(phonemes);
       } catch (err) {
-        setError(err?.message || 'Failed to synthesize on server');
+        setError(err?.message || 'Failed to generate audio');
       } finally {
         setIsGenerating(false);
         setGenProgress(null);
@@ -462,18 +458,28 @@ export default function App() {
   };
 
   const filteredLibraryVoices = useMemo(() => {
-    if (libraryFilter === 'All') return VOICES;
-    if (libraryFilter === 'Hindi') return VOICES.filter((v) => v.language === 'Hindi');
-    if (libraryFilter === 'English') return VOICES.filter((v) => v.language.startsWith('English'));
-    return VOICES.filter((v) => v.language !== 'Hindi' && !v.language.startsWith('English'));
-  }, [libraryFilter]);
-
-  const activeStatus = engineMode === 'server' ? serverState : modelState;
+    const q = libraryQuery.trim().toLowerCase();
+    return VOICES.filter((v) => {
+      if (
+        q &&
+        !v.name.toLowerCase().includes(q) &&
+        !v.language.toLowerCase().includes(q) &&
+        !v.traits.toLowerCase().includes(q) &&
+        !v.id.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      if (libraryFilter === 'All') return true;
+      if (libraryFilter === 'Hindi') return v.language === 'Hindi';
+      if (libraryFilter === 'English') return v.language.startsWith('English');
+      return v.language !== 'Hindi' && !v.language.startsWith('English');
+    });
+  }, [libraryFilter, libraryQuery]);
 
   if (authChecking) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-7 h-7 animate-spin text-[#00E5FF]" />
+      <div className="min-h-screen bg-[#050507] flex items-center justify-center">
+        <Loader2 className="w-7 h-7 animate-spin text-[#2563EB]" />
       </div>
     );
   }
@@ -482,237 +488,395 @@ export default function App() {
     return <AuthGate />;
   }
 
-  return (
-    <div className="min-h-screen flex flex-col relative overflow-x-hidden">
-      {/* Xenosphere Neural Constellation */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
-        <svg className="absolute inset-0 w-full h-full opacity-25" viewBox="0 0 1280 900" preserveAspectRatio="none" fill="none">
-          <path d="M80 140 C 320 220, 520 80, 780 180 S 1100 120, 1220 240" stroke="url(#bioLine1)" strokeWidth="1.2" strokeDasharray="4 6" />
-          <path d="M40 620 C 280 540, 560 720, 840 600 S 1100 680, 1240 560" stroke="url(#bioLine2)" strokeWidth="1.2" strokeDasharray="3 7" />
-          <defs>
-            <linearGradient id="bioLine1" x1="0" y1="0" x2="1280" y2="0" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#00E5FF" />
-              <stop offset="50%" stopColor="#A855F7" />
-              <stop offset="100%" stopColor="#D9FF00" />
-            </linearGradient>
-            <linearGradient id="bioLine2" x1="0" y1="0" x2="1280" y2="0" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#D9FF00" />
-              <stop offset="50%" stopColor="#00E5FF" />
-              <stop offset="100%" stopColor="#A855F7" />
-            </linearGradient>
-          </defs>
-        </svg>
-      </div>
+  const activeStatus = engineMode === 'server' ? serverState : modelState;
+  const initials = (user.name || 'UV')
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
-      {/* Zero-Gravity Orbital Top Bar */}
-      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 sticky top-0 z-30">
-        <header className="bio-nav rounded-full px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-          {/* Brand Mark */}
+  return (
+    <div className="min-h-screen flex flex-col bg-[#050507] text-[#F8FAFC]">
+      {/* Top Navigation Bar */}
+      <header className="border-b border-[#1E2233] bg-[#050507]/90 backdrop-blur-md sticky top-0 z-30">
+        <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+          {/* Brand */}
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full iridescent-btn flex items-center justify-center shrink-0">
-              <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                <rect x="2" y="8" width="2.5" height="4" rx="1" fill="#030508" />
-                <rect x="6.5" y="4" width="2.5" height="12" rx="1" fill="#030508" />
-                <rect x="11" y="2" width="2.5" height="16" rx="1" fill="#030508" />
-                <rect x="15.5" y="6" width="2.5" height="8" rx="1" fill="#030508" />
+            <div className="w-8 h-8 rounded-lg bg-[#0E1017] border border-[#1E2233] flex items-center justify-center shrink-0">
+              <svg width="15" height="15" viewBox="0 0 20 20" fill="none">
+                <rect x="2" y="8" width="2.2" height="4" rx="1" fill="#3B82F6" />
+                <rect x="6.5" y="4" width="2.2" height="12" rx="1" fill="#8B5CF6" />
+                <rect x="11" y="2" width="2.2" height="16" rx="1" fill="#3B82F6" />
+                <rect x="15.5" y="6" width="2.2" height="8" rx="1" fill="#8B5CF6" />
               </svg>
             </div>
-            <div className="flex items-baseline gap-2">
-              <span className="font-display font-bold text-base tracking-tight text-white">
-                ULRION VOICE
-              </span>
-              <span className="hidden sm:inline-block font-mono text-[10px] font-bold text-[#030508] bg-[#00E5FF] bio-glow-cyan px-2 py-0.5 rounded-full">
-                XENO-SPATIAL
-              </span>
-            </div>
+            <span className="font-display font-bold text-sm tracking-wide text-white">
+              ULRION VOICE
+            </span>
           </div>
 
-          {/* Center Nav Pills */}
-          <nav className="flex items-center gap-1 p-1 rounded-full bio-well">
-            {NAV_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer ${
-                    active
-                      ? 'bg-[#D9FF00] text-[#030508] font-bold bio-glow-lime'
-                      : 'text-zinc-300 hover:text-white'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{tab.label}</span>
-                  {tab.id === 'voices' && (
-                    <span className={`text-[10px] font-mono ${active ? 'text-[#030508]/75' : 'text-[#00E5FF]'}`}>
-                      {VOICES.length}
-                    </span>
-                  )}
-                  {tab.id === 'history' && history.length > 0 && (
-                    <span className={`text-[10px] font-mono ${active ? 'text-[#030508]' : 'text-[#D9FF00]'}`}>
-                      {history.length}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+          {/* Center Tabs */}
+          <nav className="flex items-center gap-1">
+            <button
+              onClick={() => setActiveTab('studio')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                activeTab === 'studio'
+                  ? 'btn-electric'
+                  : 'text-[#94A3B8] hover:text-white'
+              }`}
+            >
+              Studio
+            </button>
+            <button
+              onClick={() => setActiveTab('voices')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                activeTab === 'voices'
+                  ? 'btn-electric'
+                  : 'text-[#94A3B8] hover:text-white'
+              }`}
+            >
+              54 Voices
+            </button>
+            <button
+              onClick={() => setActiveTab('history')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'history'
+                  ? 'btn-electric'
+                  : 'text-[#94A3B8] hover:text-white'
+              }`}
+            >
+              <span>History</span>
+              {history.length > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-white/15 font-mono text-[10px]">
+                  {history.length}
+                </span>
+              )}
+            </button>
           </nav>
 
-          {/* Telemetry & Google Account */}
+          {/* Right: Install + User */}
           <div className="flex items-center gap-2.5">
             {installPrompt && (
               <button
                 onClick={handleInstallApp}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#D9FF00] text-[#030508] bio-glow-lime text-xs font-bold cursor-pointer"
-                title="Install ULRION VOICE on your phone or desktop"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0E1017] hover:bg-[#141722] border border-[#1E2233] text-xs font-medium text-[#3B82F6] cursor-pointer transition"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Install App</span>
+                <span className="hidden sm:inline">Install</span>
               </button>
             )}
-            <div className="hidden lg:flex items-center gap-2 px-3 py-1 bio-well rounded-full">
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  activeStatus === 'ready'
-                    ? 'bg-[#D9FF00] bio-glow-lime zg-pulse'
-                    : activeStatus === 'loading' || activeStatus === 'checking'
-                    ? 'bg-[#00E5FF] animate-pulse'
-                    : 'bg-rose-500'
-                }`}
-              />
-              <span className="font-mono text-[11px] text-zinc-200 tabular-nums">
-                {engineMode === 'server' ? serverMessage : modelMessage}
-              </span>
-            </div>
 
-            <div className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bio-control">
+            <div className="flex items-center gap-2">
               {user.picture ? (
-                <img src={user.picture} alt={user.name} className="w-6 h-6 rounded-full object-cover" />
+                <img
+                  src={user.picture}
+                  alt={user.name}
+                  className="w-8 h-8 rounded-full border border-[#1E2233] object-cover"
+                  title={user.name}
+                />
               ) : (
-                <span className="w-6 h-6 rounded-full bg-[#D9FF00] text-[#030508] font-bold text-[11px] flex items-center justify-center">
-                  {(user.name || 'U').slice(0, 2).toUpperCase()}
-                </span>
+                <div
+                  className="w-8 h-8 rounded-full bg-[#141722] border border-[#1E2233] flex items-center justify-center font-mono text-xs font-bold text-white"
+                  title={user.name}
+                >
+                  {initials}
+                </div>
               )}
-              <span className="hidden sm:inline text-xs font-medium text-white max-w-[110px] truncate">
-                {user.name}
-              </span>
               <button
                 onClick={handleLogout}
-                className="text-[#00E5FF] hover:text-white transition cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-[#0E1017] hover:bg-[#141722] border border-[#1E2233] flex items-center justify-center text-[#94A3B8] hover:text-white transition cursor-pointer"
                 title="Sign out"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
-        </header>
-      </div>
+        </div>
+      </header>
 
-      {/* Main Workspace */}
-      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+      {/* Main Content */}
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-7 space-y-5">
+        {/* STUDIO TAB */}
         {activeTab === 'studio' && (
-          <>
-            {/* Upper Constellation: Script Chamber (7 cols) + Voice Bio-Nodes (5 cols) */}
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-enter">
-              {/* Module 1 (7 cols): Elevated Script Synthesis Chamber */}
-              <article className="lg:col-span-7 bio-panel-primary rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
-                <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
-                  <div>
-                    <h1 className="font-display text-xl font-bold text-white">
-                      ULRION — Neural Narration
-                    </h1>
-                    <p className="text-xs text-zinc-400 mt-0.5">
-                      Suspended script chamber. Cadence and inflection adapt in real time.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono text-[11px] text-zinc-200 bio-well px-3 py-1 rounded-full tabular-nums">
-                      {text.length.toLocaleString()} / ∞ chars
-                    </span>
-                    <button
-                      onClick={() => setText('')}
-                      className="inline-flex items-center gap-1 px-3 py-1 bio-control text-zinc-200 hover:text-white rounded-full text-xs cursor-pointer"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>Reset</span>
-                    </button>
-                  </div>
-                </header>
+          <div className="space-y-5 animate-enter">
+            {/* Title & Quick Sample Pills */}
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                  Text to Speech
+                </h1>
+                <p className="text-xs sm:text-sm text-[#94A3B8] mt-1">
+                  Free voice studio across 54 natural voices · Hindi eSpeak NG
+                </p>
+              </div>
 
-                {/* Quick Sample Pills + eSpeak IPA Toggle */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {SAMPLE_PROMPTS.map((sample) => (
-                      <button
-                        key={sample.label}
-                        onClick={() => applySample(sample)}
-                        className="px-2.5 py-1 rounded-full bio-control text-[11px] font-medium text-zinc-200 cursor-pointer"
-                      >
-                        {sample.label}
-                      </button>
-                    ))}
-                  </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {SAMPLE_PROMPTS.slice(0, 3).map((sample) => (
+                  <button
+                    key={sample.label}
+                    onClick={() => applySample(sample)}
+                    className="px-3 py-1.5 rounded-full bg-[#0E1017] hover:bg-[#141722] border border-[#1E2233] text-xs font-medium text-[#CBD5E1] hover:text-white transition cursor-pointer"
+                  >
+                    {sample.label}
+                  </button>
+                ))}
+                <button
+                  onClick={() => setText('')}
+                  className="px-3 py-1.5 rounded-full bg-[#0E1017] hover:bg-[#141722] border border-[#1E2233] text-xs font-medium text-[#94A3B8] hover:text-white transition cursor-pointer"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            {/* Waveform Player Card */}
+            <WaveformPlayer
+              track={currentTrack}
+              selectedVoice={selectedVoice}
+              isGenerating={isGenerating}
+            />
+
+            {/* Controls & Script Card */}
+            <section className="studio-card rounded-2xl p-4 sm:p-5 space-y-4">
+              {/* Control Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#1E2233]">
+                {/* Voice Selector Pill */}
+                <button
+                  onClick={() => setIsVoiceModalOpen(true)}
+                  className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-[#0E1017] hover:bg-[#141722] border border-[#1E2233] text-xs font-medium text-white transition cursor-pointer"
+                >
+                  <span className="w-2 h-2 rounded-full bg-[#3B82F6]" />
+                  <span>{selectedVoice.name}</span>
+                  <span className="text-[#94A3B8]">· {selectedVoice.language}</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-[#64748B]" />
+                </button>
+
+                {/* Speed & Effects */}
+                <div className="flex flex-wrap items-center gap-4">
+                  <label className="flex items-center gap-2.5 text-xs">
+                    <span className="text-[#94A3B8]">Speed</span>
+                    <input
+                      type="range"
+                      min="0.5"
+                      max="2.0"
+                      step="0.05"
+                      value={speed}
+                      onChange={(e) => setSpeed(parseFloat(e.target.value))}
+                      className="w-24 accent-[#3B82F6] cursor-pointer"
+                    />
+                    <span className="font-mono text-white w-9 text-right">{speed.toFixed(1)}x</span>
+                  </label>
+
+                  <button
+                    onClick={() => setShowEffects((s) => !s)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition cursor-pointer ${
+                      showEffects || isFxActive(fx)
+                        ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/60 text-[#C4B5FD]'
+                        : 'bg-[#0E1017] border-[#1E2233] text-[#94A3B8] hover:text-white'
+                    }`}
+                  >
+                    <Wand2 className="w-3.5 h-3.5" />
+                    <span>Effects ({currentFxLabel})</span>
+                  </button>
+
                   <button
                     onClick={handlePreviewPhonemes}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono border transition cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition cursor-pointer ${
                       showPhonemes
-                        ? 'bg-[#00E5FF]/15 border-[#00E5FF]/50 text-[#00E5FF]'
-                        : 'bio-control text-zinc-300'
+                        ? 'bg-[#2563EB]/15 border-[#2563EB]/60 text-[#93C5FD]'
+                        : 'bg-[#0E1017] border-[#1E2233] text-[#94A3B8] hover:text-white'
                     }`}
                   >
                     <Languages className="w-3.5 h-3.5" />
-                    <span>{showPhonemes ? 'Hide IPA' : 'eSpeak IPA'}</span>
+                    <span>IPA</span>
                   </button>
                 </div>
+              </div>
 
-                {error && (
-                  <div className="px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-center justify-between">
-                    <span>{error}</span>
-                    <button onClick={() => setError(null)} className="text-rose-200 hover:text-white cursor-pointer">
-                      Dismiss
-                    </button>
-                  </div>
-                )}
-
-                {/* Bio-Well Textarea */}
-                <textarea
-                  rows={6}
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder="Type or paste Hindi (देवनागरी), English, or multilingual text..."
-                  className="w-full bio-well rounded-xl p-4 text-[15px] leading-relaxed text-zinc-100 placeholder:text-zinc-500 resize-y focus:outline-none focus:border-[#00E5FF]/60"
-                />
-
-                {showPhonemes && (
-                  <div className="bio-well rounded-xl p-3.5">
-                    <div className="text-[10px] font-mono uppercase tracking-wider text-[#00E5FF] mb-1">
-                      eSpeak NG IPA ({selectedVoice.espeakVoice})
-                    </div>
-                    <p className="text-xs font-mono text-zinc-300 break-words leading-relaxed">
-                      {ipaPreview || 'Generating IPA phonemes...'}
-                    </p>
-                  </div>
-                )}
-
-                {/* Footer: Pace + Est + Iridescent Generate CTA */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2 bio-well px-3 py-1 rounded-full">
-                      <span className="text-[11px] font-mono text-zinc-400">Pace</span>
-                      <span className="text-xs font-mono text-[#D9FF00] font-bold">
-                        {speed.toFixed(2)}x
-                      </span>
-                    </div>
-                    <span className="font-mono text-xs text-zinc-400">
-                      Est. 00:{estSeconds.toString().padStart(2, '0')}
+              {/* Collapsible Effects Bar */}
+              {showEffects && (
+                <div className="studio-surface rounded-xl p-4 space-y-3 animate-enter">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-white flex items-center gap-1.5">
+                      <SlidersHorizontal className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                      Studio Mastering
                     </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {EFFECT_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          onClick={() => applyPreset(preset)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition cursor-pointer ${
+                            activePreset === preset.id
+                              ? 'bg-[#8B5CF6] text-white'
+                              : 'bg-[#0A0B10] border border-[#1E2233] text-[#94A3B8] hover:text-white'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <label className="space-y-1">
+                      <div className="flex justify-between text-[11px] text-[#94A3B8]">
+                        <span>Warmth</span>
+                        <span className="font-mono text-white">
+                          {fx.warmth > 0 ? `+${fx.warmth}` : fx.warmth} dB
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="-6"
+                        max="12"
+                        step="1"
+                        value={fx.warmth}
+                        onChange={(e) => updateFx('warmth', Number(e.target.value))}
+                        className="w-full accent-[#8B5CF6] cursor-pointer"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <div className="flex justify-between text-[11px] text-[#94A3B8]">
+                        <span>Clarity</span>
+                        <span className="font-mono text-white">
+                          {fx.clarity > 0 ? `+${fx.clarity}` : fx.clarity} dB
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="-6"
+                        max="12"
+                        step="1"
+                        value={fx.clarity}
+                        onChange={(e) => updateFx('clarity', Number(e.target.value))}
+                        className="w-full accent-[#8B5CF6] cursor-pointer"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <div className="flex justify-between text-[11px] text-[#94A3B8]">
+                        <span>Reverb</span>
+                        <span className="font-mono text-white">{Math.round(fx.reverb * 100)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="0.7"
+                        step="0.02"
+                        value={fx.reverb}
+                        onChange={(e) => updateFx('reverb', Number(e.target.value))}
+                        className="w-full accent-[#8B5CF6] cursor-pointer"
+                      />
+                    </label>
+                    <div className="flex items-end">
+                      <button
+                        onClick={() => updateFx('compressor', !fx.compressor)}
+                        className={`w-full py-1.5 px-3 rounded-lg text-[11px] font-mono border transition cursor-pointer ${
+                          fx.compressor
+                            ? 'bg-[#8B5CF6]/20 border-[#8B5CF6] text-white'
+                            : 'bg-[#0A0B10] border-[#1E2233] text-[#94A3B8]'
+                        }`}
+                      >
+                        Compressor: {fx.compressor ? 'ON' : 'OFF'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {error && (
+                <div className="px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-center justify-between">
+                  <span>{error}</span>
+                  <button onClick={() => setError(null)} className="text-rose-200 hover:text-white cursor-pointer">
+                    Dismiss
+                  </button>
+                </div>
+              )}
+
+              {/* Script Textarea */}
+              <textarea
+                rows={6}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Type or paste Hindi (देवनागरी), English, or multilingual text..."
+                className="w-full studio-surface rounded-xl p-4 sm:p-5 text-sm sm:text-base leading-relaxed text-[#F8FAFC] placeholder:text-[#475569] resize-y focus:outline-none focus:border-[#2563EB]"
+              />
+
+              {showPhonemes && (
+                <div className="studio-surface rounded-xl px-4 py-3">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#3B82F6] mb-1">
+                    eSpeak NG IPA ({selectedVoice.espeakVoice})
+                  </div>
+                  <p className="text-xs font-mono text-[#CBD5E1] break-words leading-relaxed">
+                    {ipaPreview || 'Generating IPA phonemes...'}
+                  </p>
+                </div>
+              )}
+
+              {/* Bottom Meta + Runtime + Generate CTA */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-[#64748B]">
+                  <span>{text.length.toLocaleString()} chars</span>
+                  <span>·</span>
+                  <span>{wordCount} words</span>
+                  <span>·</span>
+                  <span className="text-[#3B82F6]">~00:{estSeconds.toString().padStart(2, '0')}</span>
+                  <span>·</span>
+                  <span className="inline-flex items-center gap-1.5 text-[#94A3B8]">
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        activeStatus === 'ready'
+                          ? 'bg-[#22C55E]'
+                          : activeStatus === 'loading' || activeStatus === 'checking'
+                          ? 'bg-[#3B82F6] animate-pulse'
+                          : 'bg-rose-500'
+                      }`}
+                    />
+                    {engineMode === 'server' ? serverMessage : modelMessage}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 ml-auto">
+                  {engineMode === 'browser' && (
+                    <button
+                      onClick={handleDownloadAllVoices}
+                      disabled={Boolean(packProgress)}
+                      className={`px-3 py-2 rounded-xl text-[11px] font-mono border transition cursor-pointer inline-flex items-center gap-1.5 ${
+                        packReady
+                          ? 'bg-[#22C55E]/10 border-[#22C55E]/40 text-[#4ADE80]'
+                          : 'bg-[#0E1017] border-[#1E2233] text-[#94A3B8] hover:text-white'
+                      }`}
+                      title="Download all 54 voices for offline use"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>
+                        {packProgress
+                          ? `${packProgress.done}/${packProgress.total}`
+                          : packReady
+                          ? '54 Cached'
+                          : 'Cache 54 Voices'}
+                      </span>
+                    </button>
+                  )}
+
+                  <button
+                    onClick={() => setEngineMode((m) => (m === 'browser' ? 'server' : 'browser'))}
+                    className="px-3 py-2 rounded-xl bg-[#0E1017] border border-[#1E2233] text-[11px] font-mono text-[#94A3B8] hover:text-white transition cursor-pointer inline-flex items-center gap-1.5"
+                    title="Switch between In-Browser and Server API"
+                  >
+                    {engineMode === 'server' ? (
+                      <Server className="w-3.5 h-3.5 text-[#3B82F6]" />
+                    ) : (
+                      <Cpu className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                    )}
+                    <span>{engineMode === 'server' ? 'Server' : 'Browser'}</span>
+                  </button>
 
                   <button
                     onClick={handleGenerate}
                     disabled={!text.trim() || isGenerating}
-                    className="px-6 py-2.5 rounded-full iridescent-btn font-bold text-sm flex items-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                    className="px-5 py-2.5 rounded-full btn-electric font-semibold text-xs sm:text-sm flex items-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {isGenerating ? (
                       <>
@@ -733,282 +897,109 @@ export default function App() {
                     )}
                   </button>
                 </div>
-              </article>
+              </div>
 
-              {/* Module 2 (5 cols): Voice Bio-Nodes & Resonance */}
-              <article className="lg:col-span-5 bio-panel-secondary rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-display text-base font-bold text-white">Voice Bio-Nodes</h2>
-                  <span className="font-mono text-[10px] font-bold text-[#030508] bg-[#00E5FF] bio-glow-cyan px-2.5 py-0.5 rounded-full">
-                    {VOICES.length} IRIDESCENT
-                  </span>
-                </div>
-
-                {/* Voice Profile Selector */}
-                <div className="space-y-1.5">
-                  <span className="text-xs font-semibold text-zinc-300">Voice Profile</span>
-                  <button
-                    onClick={() => setIsVoiceModalOpen(true)}
-                    className="w-full bio-well hover:border-[#00E5FF]/50 rounded-xl px-3.5 py-2.5 flex items-center gap-3 transition cursor-pointer group"
-                  >
-                    <div
-                      className={`w-9 h-9 rounded-full bg-gradient-to-br ${selectedVoice.color} flex items-center justify-center text-base shrink-0`}
-                    >
-                      {selectedVoice.flag}
-                    </div>
-                    <div className="text-left flex-1 min-w-0">
-                      <div className="text-sm font-semibold text-white truncate">
-                        {selectedVoice.name} · {selectedVoice.language}
-                      </div>
-                      <div className="text-[11px] text-zinc-400 truncate">
-                        {selectedVoice.traits} ({selectedVoice.id})
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-[#00E5FF] group-hover:translate-x-0.5 transition shrink-0" />
-                  </button>
-                </div>
-
-                {/* Pace Slider */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-zinc-300 flex items-center gap-1.5">
-                      <SlidersHorizontal className="w-3.5 h-3.5 text-[#00E5FF]" />
-                      Speech Pace
-                    </span>
-                    <span className="font-mono text-[#D9FF00]">{speed.toFixed(2)}x</span>
-                  </div>
+              {engineMode === 'server' && (
+                <div className="pt-2 border-t border-[#1E2233]">
                   <input
-                    type="range"
-                    min="0.5"
-                    max="2.0"
-                    step="0.05"
-                    value={speed}
-                    onChange={(e) => setSpeed(parseFloat(e.target.value))}
-                    className="w-full accent-[#00E5FF] cursor-pointer"
+                    type="text"
+                    value={serverUrl}
+                    onChange={(e) => setServerUrl(e.target.value)}
+                    placeholder="Custom Server API URL (optional, e.g. https://your-server.com)"
+                    className="w-full px-3.5 py-2 rounded-xl studio-surface text-xs font-mono text-white placeholder:text-[#475569] focus:outline-none focus:border-[#2563EB]"
                   />
                 </div>
-
-                {/* Resonance Mode (Studio Effects) */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
-                      <Wand2 className="w-3.5 h-3.5 text-[#A855F7]" />
-                      Resonance Mode
-                    </span>
-                    <button
-                      onClick={() => setShowCustomFx((s) => !s)}
-                      className="text-[11px] font-mono text-[#00E5FF] hover:underline cursor-pointer"
-                    >
-                      {showCustomFx ? 'Hide EQ' : 'Tune EQ'}
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {EFFECT_PRESETS.map((preset) => (
-                      <button
-                        key={preset.id}
-                        onClick={() => applyPreset(preset)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition cursor-pointer ${
-                          activePreset === preset.id
-                            ? 'bg-[#D9FF00] text-[#030508] font-bold bio-glow-lime'
-                            : 'bio-control text-zinc-300'
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {showCustomFx && (
-                    <div className="bio-well rounded-xl p-3 space-y-2.5 mt-1 animate-enter">
-                      <label className="block space-y-1">
-                        <div className="flex justify-between text-[11px] text-zinc-400">
-                          <span>Warmth</span>
-                          <span className="font-mono text-[#00E5FF]">
-                            {fx.warmth > 0 ? `+${fx.warmth}` : fx.warmth} dB
-                          </span>
-                        </div>
-                        <input
-                          type="range"
-                          min="-6"
-                          max="12"
-                          step="1"
-                          value={fx.warmth}
-                          onChange={(e) => updateFx('warmth', Number(e.target.value))}
-                          className="w-full accent-[#00E5FF] cursor-pointer"
-                        />
-                      </label>
-                      <label className="block space-y-1">
-                        <div className="flex justify-between text-[11px] text-zinc-400">
-                          <span>Clarity</span>
-                          <span className="font-mono text-[#00E5FF]">
-                            {fx.clarity > 0 ? `+${fx.clarity}` : fx.clarity} dB
-                          </span>
-                        </div>
-                        <input
-                          type="range"
-                          min="-6"
-                          max="12"
-                          step="1"
-                          value={fx.clarity}
-                          onChange={(e) => updateFx('clarity', Number(e.target.value))}
-                          className="w-full accent-[#00E5FF] cursor-pointer"
-                        />
-                      </label>
-                      <label className="block space-y-1">
-                        <div className="flex justify-between text-[11px] text-zinc-400">
-                          <span>Reverb</span>
-                          <span className="font-mono text-[#00E5FF]">{Math.round(fx.reverb * 100)}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min="0"
-                          max="0.7"
-                          step="0.02"
-                          value={fx.reverb}
-                          onChange={(e) => updateFx('reverb', Number(e.target.value))}
-                          className="w-full accent-[#00E5FF] cursor-pointer"
-                        />
-                      </label>
-                      <button
-                        onClick={() => updateFx('compressor', !fx.compressor)}
-                        className={`w-full py-1.5 px-3 rounded-lg text-[11px] font-mono border transition cursor-pointer flex items-center justify-between ${
-                          fx.compressor
-                            ? 'bg-[#00E5FF]/15 border-[#00E5FF]/50 text-[#00E5FF]'
-                            : 'bio-control text-zinc-400'
-                        }`}
-                      >
-                        <span>Broadcast Compressor</span>
-                        <span>{fx.compressor ? 'ON' : 'OFF'}</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Runtime Switcher */}
-                <div className="pt-2 border-t border-white/10 space-y-2">
-                  <div className="grid grid-cols-2 gap-1.5 p-1 rounded-full bio-well">
-                    <button
-                      onClick={() => setEngineMode('server')}
-                      className={`py-1 rounded-full text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                        engineMode === 'server'
-                          ? 'bg-[#00E5FF] text-[#030508]'
-                          : 'text-zinc-400 hover:text-white'
-                      }`}
-                    >
-                      <Server className="w-3 h-3" />
-                      Server API
-                    </button>
-                    <button
-                      onClick={() => setEngineMode('browser')}
-                      className={`py-1 rounded-full text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                        engineMode === 'browser'
-                          ? 'bg-[#A855F7] text-white'
-                          : 'text-zinc-400 hover:text-white'
-                      }`}
-                    >
-                      <Cpu className="w-3 h-3" />
-                      In-Browser
-                    </button>
-                  </div>
-
-                  {engineMode === 'server' && (
-                    <input
-                      type="text"
-                      value={serverUrl}
-                      onChange={(e) => setServerUrl(e.target.value)}
-                      placeholder="Custom server URL (default: same origin)"
-                      className="w-full px-3 py-1.5 rounded-lg bio-well text-[11px] font-mono text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-[#00E5FF]/50"
-                    />
-                  )}
-
-                  {engineMode === 'browser' && (
-                    <button
-                      onClick={handleDownloadAllVoices}
-                      disabled={Boolean(packProgress)}
-                      className={`w-full py-2 px-3 rounded-xl text-[11px] font-mono border transition cursor-pointer flex items-center justify-between ${
-                        packReady
-                          ? 'bg-[#D9FF00]/10 border-[#D9FF00]/40 text-[#D9FF00]'
-                          : 'bio-control text-zinc-200'
-                      }`}
-                    >
-                      <span className="flex items-center gap-1.5">
-                        <Download className="w-3.5 h-3.5" />
-                        {packProgress
-                          ? `Caching Voices ${packProgress.done}/${packProgress.total}...`
-                          : packReady
-                          ? '54-Voice Offline Pack Ready'
-                          : 'Download All 54 Voices'}
-                      </span>
-                      <span className="text-[10px] opacity-80">
-                        {packReady ? 'CACHED' : '~27 MB'}
-                      </span>
-                    </button>
-                  )}
-                </div>
-              </article>
+              )}
             </section>
-
-            {/* Lower Constellation: Bioluminescent Waveform + Quick Export Pod */}
-            <WaveformPlayer track={currentTrack} isGenerating={isGenerating} />
-          </>
+          </div>
         )}
 
-        {/* VOICES TAB */}
+        {/* 54 VOICES TAB */}
         {activeTab === 'voices' && (
-          <section className="space-y-5 animate-enter">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-5 animate-enter">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h1 className="font-display text-xl font-bold text-white">
-                  ULRION Voice Bio-Nodes · {VOICES.length} Voices
+                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                  54-Voice Library
                 </h1>
-                <p className="text-xs text-zinc-400">
-                  Hindi (eSpeak NG), English (US &amp; UK), Japanese, Mandarin, Spanish, Portuguese, Italian &amp; French
+                <p className="text-xs sm:text-sm text-[#94A3B8] mt-1">
+                  Select any voice and send it straight to your studio.
                 </p>
               </div>
-              <div className="flex items-center gap-1.5">
-                {['All', 'Hindi', 'English', 'Other'].map((f) => (
-                  <button
-                    key={f}
-                    onClick={() => setLibraryFilter(f)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
-                      libraryFilter === f
-                        ? 'bg-[#D9FF00] text-[#030508] font-bold bio-glow-lime'
-                        : 'bio-control text-zinc-300'
-                    }`}
-                  >
-                    {f === 'Hindi' ? '🇮🇳 Hindi' : f}
-                  </button>
-                ))}
+
+              <div className="relative w-full sm:w-72">
+                <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={libraryQuery}
+                  onChange={(e) => setLibraryQuery(e.target.value)}
+                  placeholder="Search voice, language, or style..."
+                  className="w-full studio-surface rounded-full pl-9 pr-4 py-2 text-xs text-white placeholder:text-[#64748B] focus:outline-none focus:border-[#2563EB]"
+                />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {/* Telemetry Bar */}
+            <div className="studio-card rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-4 text-[11px] font-mono text-[#94A3B8]">
+              <span className="inline-flex items-center gap-2 text-white">
+                <span className="w-2 h-2 rounded-full bg-[#3B82F6]" />
+                {VOICES.length} VOICES ONLINE
+              </span>
+              <span>SAMPLE RATE: <strong className="text-white">24kHz</strong></span>
+              <span>HINDI: <strong className="text-white">eSpeak NG</strong></span>
+              <span>ACCESS: <strong className="text-[#3B82F6]">FREE</strong></span>
+            </div>
+
+            {/* Filter Pills */}
+            <div className="flex flex-wrap gap-2">
+              {['All', 'Hindi', 'English', 'Other'].map((f) => (
+                <button
+                  key={f}
+                  onClick={() => setLibraryFilter(f)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
+                    libraryFilter === f
+                      ? 'btn-electric'
+                      : 'bg-[#0E1017] border border-[#1E2233] text-[#94A3B8] hover:text-white'
+                  }`}
+                >
+                  {f === 'All' ? `All ${VOICES.length} Voices` : f === 'Hindi' ? '🇮🇳 Hindi (4)' : f}
+                </button>
+              ))}
+            </div>
+
+            {/* 3-Col Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
               {filteredLibraryVoices.map((voice) => {
                 const active = voice.id === selectedVoiceId;
                 return (
                   <div
                     key={voice.id}
-                    className={`p-4 rounded-2xl flex flex-col justify-between gap-3.5 ${
-                      active ? 'bio-panel-primary' : 'bio-panel-secondary'
+                    className={`rounded-2xl p-4 flex flex-col justify-between gap-4 border transition ${
+                      active
+                        ? 'bg-[#0A0B10] border-[#2563EB] shadow-[0_0_24px_-8px_rgba(37,99,235,0.45)]'
+                        : 'studio-card hover:border-[#334155]'
                     }`}
                   >
-                    <div className="flex items-start gap-3">
-                      <div
-                        className={`w-10 h-10 rounded-full bg-gradient-to-br ${voice.color} flex items-center justify-center text-base shrink-0`}
-                      >
-                        {voice.flag}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="text-sm font-semibold text-white truncate">{voice.name}</h3>
-                          <span className="text-[10px] font-mono text-[#00E5FF]">{voice.id}</span>
+                    <div className="space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          {active && <span className="w-2 h-2 rounded-full bg-[#3B82F6]" />}
+                          <h3 className="font-display text-sm font-bold text-white">
+                            {voice.flag} {voice.name}
+                          </h3>
                         </div>
-                        <p className="text-xs text-zinc-400 mt-0.5">
-                          {voice.language} · {voice.gender}
-                        </p>
-                        <p className="text-[11px] text-zinc-500 mt-1">{voice.traits}</p>
+                        {active ? (
+                          <span className="px-2 py-0.5 rounded-full bg-[#2563EB]/15 border border-[#2563EB]/40 font-mono text-[10px] text-[#93C5FD]">
+                            ACTIVE · 24kHz
+                          </span>
+                        ) : (
+                          <span className="font-mono text-[10px] text-[#64748B]">24kHz</span>
+                        )}
                       </div>
+                      <p className="text-[11px] text-[#94A3B8]">
+                        {voice.language} · {voice.gender}
+                      </p>
+                      <p className="text-xs text-[#CBD5E1] leading-relaxed">{voice.traits}</p>
                     </div>
 
                     <button
@@ -1016,33 +1007,31 @@ export default function App() {
                         setSelectedVoiceId(voice.id);
                         setActiveTab('studio');
                       }}
-                      className={`w-full py-2 rounded-full text-xs font-bold transition cursor-pointer ${
-                        active
-                          ? 'bg-[#D9FF00] text-[#030508] bio-glow-lime'
-                          : 'bio-control text-zinc-200'
-                      }`}
+                      className="w-full py-2 rounded-full btn-electric text-xs font-semibold cursor-pointer"
                     >
-                      {active ? 'Selected Bio-Node' : 'Activate Voice'}
+                      {active ? 'Selected in Studio' : 'Use Voice'}
                     </button>
                   </div>
                 );
               })}
             </div>
-          </section>
+          </div>
         )}
 
         {/* HISTORY TAB */}
         {activeTab === 'history' && (
-          <section className="max-w-4xl w-full mx-auto space-y-4 animate-enter">
+          <div className="space-y-4 animate-enter">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="font-display text-xl font-bold text-white">Voice History</h1>
-                <p className="text-xs text-zinc-400">Session audio clips ready for playback or WAV export</p>
+                <h1 className="font-display text-2xl font-bold text-white">Voice History</h1>
+                <p className="text-xs text-[#94A3B8] mt-0.5">
+                  Session audio clips ready for playback or WAV export
+                </p>
               </div>
               {history.length > 0 && (
                 <button
                   onClick={() => setHistory([])}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bio-control text-xs text-zinc-300 hover:text-rose-300 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0E1017] border border-[#1E2233] text-xs text-[#94A3B8] hover:text-rose-300 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Clear
@@ -1051,29 +1040,29 @@ export default function App() {
             </div>
 
             {history.length === 0 ? (
-              <div className="p-12 rounded-2xl bio-panel-primary text-center text-xs text-zinc-400">
+              <div className="studio-card rounded-2xl p-12 text-center text-xs text-[#64748B]">
                 No audio generated yet.
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {history.map((item) => (
                   <div
                     key={item.id}
-                    className="p-4 rounded-2xl bio-panel-primary flex items-center gap-4"
+                    className="studio-card rounded-2xl p-4 flex items-center gap-4"
                   >
                     <button
                       onClick={() => {
                         setCurrentTrack({ ...item });
                         setActiveTab('studio');
                       }}
-                      className="w-10 h-10 rounded-full bg-[#D9FF00] text-[#030508] bio-glow-lime flex items-center justify-center shrink-0 cursor-pointer"
+                      className="w-9 h-9 rounded-full btn-electric flex items-center justify-center shrink-0 cursor-pointer"
                       title="Play"
                     >
-                      <Play className="w-4 h-4 fill-current ml-0.5" />
+                      <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
                     </button>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
-                        <span className="font-semibold text-[#00E5FF]">
+                      <div className="flex items-center gap-2 text-[11px] font-mono text-[#94A3B8]">
+                        <span className="font-semibold text-white">
                           {item.voice?.flag} {item.voice?.name}
                         </span>
                         <span>·</span>
@@ -1083,12 +1072,12 @@ export default function App() {
                         <span>·</span>
                         <span>{item.createdAt}</span>
                       </div>
-                      <p className="text-xs text-zinc-200 truncate mt-1">{item.text}</p>
+                      <p className="text-xs text-[#CBD5E1] truncate mt-1">{item.text}</p>
                     </div>
                     <a
                       href={item.url}
                       download={`ulrion-voice-${item.voice?.id}-${item.id}.wav`}
-                      className="p-2.5 rounded-full bio-control text-[#00E5FF] shrink-0"
+                      className="p-2 rounded-lg bg-[#0E1017] border border-[#1E2233] text-[#3B82F6] hover:text-white shrink-0"
                       title="Download WAV"
                     >
                       <Download className="w-4 h-4" />
@@ -1097,7 +1086,7 @@ export default function App() {
                 ))}
               </div>
             )}
-          </section>
+          </div>
         )}
       </main>
 

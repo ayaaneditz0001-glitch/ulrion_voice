@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2, ShieldCheck } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { auth, googleProvider, signInWithPopup } from '../firebase';
 
 export default function AuthGate() {
@@ -29,61 +29,49 @@ export default function AuthGate() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between px-4 py-8 relative overflow-hidden">
-      {/* Xenosphere Neural Constellation */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
-        <svg className="absolute inset-0 w-full h-full opacity-25" viewBox="0 0 1280 900" preserveAspectRatio="none" fill="none">
-          <path d="M60 180 C 300 260, 480 120, 760 220 S 1100 140, 1240 280" stroke="url(#loginLine1)" strokeWidth="1.2" strokeDasharray="4 6" />
-          <path d="M40 660 C 280 560, 560 740, 840 620 S 1100 700, 1240 580" stroke="url(#loginLine2)" strokeWidth="1.2" strokeDasharray="3 7" />
-          <defs>
-            <linearGradient id="loginLine1" x1="0" y1="0" x2="1280" y2="0" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#00E5FF" />
-              <stop offset="50%" stopColor="#A855F7" />
-              <stop offset="100%" stopColor="#D9FF00" />
-            </linearGradient>
-            <linearGradient id="loginLine2" x1="0" y1="0" x2="1280" y2="0" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#D9FF00" />
-              <stop offset="50%" stopColor="#00E5FF" />
-              <stop offset="100%" stopColor="#A855F7" />
-            </linearGradient>
-          </defs>
-        </svg>
-      </div>
+    <div className="min-h-screen flex flex-col justify-between bg-[#050507] text-[#F8FAFC] relative overflow-hidden">
+      {/* Subtle top ambient blue glow */}
+      <div
+        className="pointer-events-none fixed inset-x-0 -top-40 h-96 bg-[radial-gradient(ellipse_55%_60%_at_50%_0%,rgba(37,99,235,0.16),transparent_75%)]"
+        aria-hidden="true"
+      />
 
-      {/* Top Orbital Brand Header */}
-      <div className="relative z-10 flex justify-center">
-        <div className="bio-nav rounded-full px-5 py-2.5 flex items-center gap-3">
-          <div className="w-7 h-7 rounded-full iridescent-btn flex items-center justify-center shrink-0">
-            <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
-              <rect x="2" y="8" width="2.5" height="4" rx="1" fill="#030508" />
-              <rect x="6.5" y="4" width="2.5" height="12" rx="1" fill="#030508" />
-              <rect x="11" y="2" width="2.5" height="16" rx="1" fill="#030508" />
-              <rect x="15.5" y="6" width="2.5" height="8" rx="1" fill="#030508" />
+      {/* Top Bar */}
+      <header className="relative z-10 max-w-6xl w-full mx-auto px-6 py-5 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#0E1017] border border-[#1E2233] flex items-center justify-center">
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+              <rect x="2" y="8" width="2.2" height="4" rx="1" fill="#3B82F6" />
+              <rect x="6.5" y="4" width="2.2" height="12" rx="1" fill="#8B5CF6" />
+              <rect x="11" y="2" width="2.2" height="16" rx="1" fill="#3B82F6" />
+              <rect x="15.5" y="6" width="2.2" height="8" rx="1" fill="#8B5CF6" />
             </svg>
           </div>
-          <span className="font-display font-bold text-sm tracking-tight text-white">
+          <span className="font-display font-bold text-sm tracking-wide text-white">
             ULRION VOICE
           </span>
-          <span className="font-mono text-[10px] font-bold text-[#030508] bg-[#00E5FF] bio-glow-cyan px-2.5 py-0.5 rounded-full">
-            XENO-ACCESS
-          </span>
         </div>
-      </div>
+
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0E1017] border border-[#1E2233] text-[11px] font-mono text-[#94A3B8]">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
+          <span>54 Voices · Free</span>
+        </div>
+      </header>
 
       {/* Center Auth Card */}
-      <div className="relative z-10 flex items-center justify-center my-auto py-8 animate-enter">
-        <div className="w-full max-w-md bio-panel-primary rounded-2xl p-7 sm:p-8 space-y-6">
-          <div className="space-y-1.5">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Enter the studio
-            </h1>
-            <p className="text-sm text-zinc-400 leading-relaxed">
-              Sign in with Google to access your voice bio-nodes, Resonance Mode, and 24 kHz exports.
-            </p>
-          </div>
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-8 animate-enter">
+        <div className="text-center mb-6">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
+            Sign in to studio
+          </h1>
+          <p className="text-sm text-[#94A3B8] mt-1.5">
+            Text-to-speech across 54 natural voices.
+          </p>
+        </div>
 
+        <div className="w-full max-w-sm studio-card rounded-2xl p-6 space-y-5 shadow-2xl">
           {error && (
-            <div className="px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 leading-relaxed">
+            <div className="px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 leading-relaxed">
               {error}
             </div>
           )}
@@ -91,16 +79,16 @@ export default function AuthGate() {
           <button
             onClick={handleGoogleSignIn}
             disabled={busy}
-            className="w-full py-3.5 px-5 rounded-full iridescent-btn font-bold text-sm flex items-center justify-center gap-3 disabled:opacity-60 cursor-pointer"
+            className="w-full py-3 px-4 rounded-xl btn-electric font-semibold text-sm flex items-center justify-center gap-3 disabled:opacity-60 cursor-pointer"
           >
             {busy ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Connecting Google Account...</span>
+                <span>Connecting Google...</span>
               </>
             ) : (
               <>
-                <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm">
+                <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0">
                   <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
                     <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
@@ -113,18 +101,18 @@ export default function AuthGate() {
             )}
           </button>
 
-          <div className="bio-well rounded-xl px-4 py-3 text-[11px] font-mono text-zinc-400 flex items-center justify-between">
-            <span>54 Neural Bio-Nodes</span>
-            <span className="text-[#D9FF00]">Hindi · English · Multi</span>
+          <div className="pt-2 border-t border-[#1E2233] flex items-center justify-between text-[11px] font-mono text-[#64748B]">
+            <span>Firebase Auth</span>
+            <span>Hindi · English · Multi</span>
           </div>
         </div>
-      </div>
+      </main>
 
       {/* Footer */}
-      <div className="relative z-10 flex items-center justify-center gap-2 text-[11px] font-mono text-zinc-500">
-        <ShieldCheck className="w-3.5 h-3.5 text-[#00E5FF]" />
-        <span>Firebase Auth · Google OAuth 2.0</span>
-      </div>
+      <footer className="relative z-10 max-w-6xl w-full mx-auto px-6 py-4 border-t border-[#1E2233]/60 flex items-center justify-between text-[11px] text-[#64748B]">
+        <span>ULRION VOICE</span>
+        <span>54 Neural Voices</span>
+      </footer>
     </div>
   );
 }
